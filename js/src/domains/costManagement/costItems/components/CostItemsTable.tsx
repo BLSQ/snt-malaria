@@ -32,7 +32,7 @@ type Props = {
 const COLUMN_LABELS = [
     { column: 'unitCost', label: MESSAGES.budgetingCostLineUnitCost },
     { column: 'unitCostCaption', label: null },
-    { column: 'targetPopulation', label: MESSAGES.targetPopulationLabel },
+    { column: 'costDriver', label: MESSAGES.costDriverLabel },
     { column: 'factor', label: MESSAGES.costLineFactorLabel },
     { column: 'factorCaption', label: null },
     { column: 'buffer', label: MESSAGES.budgetingCostLineBuffer },

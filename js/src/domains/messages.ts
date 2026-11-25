@@ -1405,6 +1405,10 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.costManagement.budget.fixedCount',
         defaultMessage: 'Fixed count',
     },
+    costDriverLabel: {
+        id: 'iaso.snt_malaria.costManagement.budget.costDriver',
+        defaultMessage: 'Cost driver',
+    },
     costItemValues: {
         id: 'iaso.snt_malaria.costManagement.budget.values',
         defaultMessage: 'Values',

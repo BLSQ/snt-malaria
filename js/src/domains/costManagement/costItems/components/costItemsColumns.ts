@@ -31,7 +31,7 @@ export const COST_ITEMS_COLUMNS = {
     name: { flex: `2 ${SHRINK_SECOND} 220px`, minWidth: 120 },
     unitCost: input(72),
     unitCostCaption: caption(72),
-    targetPopulation: { flex: `1 ${SHRINK_LAST} 160px`, minWidth: 100 },
+    costDriver: { flex: `1 ${SHRINK_LAST} 160px`, minWidth: 100 },
     factor: input(64),
     factorCaption: caption(112),
     buffer: input(54),
