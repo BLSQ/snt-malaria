@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from plugins.snt_malaria.api.budget.serializers import BudgetQuerySerializer
 from plugins.snt_malaria.models.scenario import Scenario
 from plugins.snt_malaria.services import BudgetCalculationService
+from plugins.snt_malaria.services.budget.budget_calculation import BudgetImpactUnavailableError
 
 
 class BudgetViewSet(viewsets.ViewSet):
@@ -19,8 +20,11 @@ class BudgetViewSet(viewsets.ViewSet):
         if error_response:
             return error_response
 
-        service = BudgetCalculationService(scenario, org_unit_ids=self._get_org_unit_ids(request))
-        results = service.calculate_all_years()
+        try:
+            service = BudgetCalculationService(scenario, org_unit_ids=self._get_org_unit_ids(request))
+            results = service.calculate_all_years()
+        except BudgetImpactUnavailableError as error:
+            return self._impact_unavailable_response(error)
         return Response(
             {
                 "scenario": scenario.id,
@@ -41,8 +45,11 @@ class BudgetViewSet(viewsets.ViewSet):
         if error_response:
             return error_response
 
-        service = BudgetCalculationService(scenario, org_unit_ids=self._get_org_unit_ids(request))
-        grant_costs = service.calculate_grant_costs()
+        try:
+            service = BudgetCalculationService(scenario, org_unit_ids=self._get_org_unit_ids(request))
+            grant_costs = service.calculate_grant_costs()
+        except BudgetImpactUnavailableError as error:
+            return self._impact_unavailable_response(error)
         return Response(
             {
                 "scenario_id": scenario.id,
@@ -50,6 +57,10 @@ class BudgetViewSet(viewsets.ViewSet):
             },
             status=status.HTTP_200_OK,
         )
+
+    @staticmethod
+    def _impact_unavailable_response(error):
+        return Response({"detail": str(error.message)}, status=status.HTTP_409_CONFLICT)
 
     @staticmethod
     def _get_org_unit_ids(request):

@@ -153,6 +153,22 @@ class BudgetAPITestCase(SNTMalariaAPITestCase):
         for yearly_result in result["results"]:
             self.assertEqual(yearly_result["total_cost"], 0)
 
+    def test_budget_with_impact_driven_line_and_no_impact_provider_returns_409(self):
+        self.create_snt_cost_line(
+            self.intervention_chemo_smc,
+            is_proportional=True,
+            impact_metric=InterventionCostBreakdownLine.ImpactMetric.NUMBER_SEVERE_CASES,
+            impact_age_group="0-100",
+        )
+        self.client.force_authenticate(user=self.user_with_full_perm)
+
+        for url in (BASE_URL, f"{BASE_URL}by_grant/"):
+            response = self.client.get(url, {"scenario_id": self.scenario.id})
+            result = self.assertJSONResponse(response, status.HTTP_409_CONFLICT)
+            self.assertEqual(
+                result["detail"], "The budget cannot be calculated because no impact data provider is configured."
+            )
+
     def test_list_budget_unknown_scenario_returns_404(self):
         self.client.force_authenticate(user=self.user_with_full_perm)
         response = self.client.get(BASE_URL, {"scenario_id": 99999})

@@ -1,3 +1,4 @@
+import { CountableImpactMetricKey } from '../../compareCustomize/types';
 import { InterventionOrgUnit } from './interventionAssignments';
 
 export type Budget = {
@@ -35,6 +36,8 @@ export type BudgetInterventionCostLine = {
     // or null for fixed-cost lines that don't target a population.
     target_population: string | null;
     target_population_layer_id: number | null;
+    impact_metric: CountableImpactMetricKey | null;
+    impact_age_group: string | null;
     // Population the line's cost was computed against (0 when the line has
     // no population layer). Lines sharing a layer duplicate the same figure
     // rather than splitting it, so don't sum `population` across lines.

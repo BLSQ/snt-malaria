@@ -88,6 +88,8 @@ export const BudgetTable: FC = ({}) => {
                                 : null,
                         invertedConversionFactor: line.invert_conversion_factor,
                         targetPopulation: null,
+                        impactMetric: line.impact_metric,
+                        impactAgeGroup: line.impact_age_group,
                         buffer:
                             line.buffer === null
                                 ? defaultBufferMultiplier
@@ -173,6 +175,8 @@ export const BudgetTable: FC = ({}) => {
         row.isProportional = costLine.is_proportional;
         row.conversionFactor = costLine.conversion_factor;
         row.targetPopulation = costLine.target_population;
+        row.impactMetric = costLine.impact_metric;
+        row.impactAgeGroup = costLine.impact_age_group;
         row.invertedConversionFactor = costLine.invert_conversion_factor;
         row.buffer = costLine.buffer ?? row.buffer;
     };
@@ -196,6 +200,8 @@ export const BudgetTable: FC = ({}) => {
                 conversionFactor: costLine.conversion_factor,
                 invertedConversionFactor: costLine.invert_conversion_factor,
                 targetPopulation: costLine.target_population,
+                impactMetric: costLine.impact_metric,
+                impactAgeGroup: costLine.impact_age_group,
                 buffer: costLine.buffer ?? defaultBufferMultiplier,
             };
         },

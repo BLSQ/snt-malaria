@@ -31,6 +31,12 @@ class InterventionCostBreakdownLine(models.Model):
         SUPPORTIVE = "Supportive", _("Supportive")
         OTHER = "Other", _("Other")
 
+    class ImpactMetric(models.TextChoices):
+        NUMBER_CASES = "number_cases"
+        NUMBER_UNCOMPLICATED_CASES = "number_uncomplicated_cases"
+        NUMBER_SEVERE_CASES = "number_severe_cases"
+        DIRECT_DEATHS = "direct_deaths"
+
     intervention = models.ForeignKey(Intervention, on_delete=models.CASCADE, related_name="cost_breakdown_lines")
     name = models.TextField(max_length=255, blank=False)
     category = models.CharField(
@@ -50,16 +56,18 @@ class InterventionCostBreakdownLine(models.Model):
         blank=True,
         related_name="cost_breakdown_lines",
     )
+    impact_metric = models.CharField(max_length=40, choices=ImpactMetric.choices, null=True, blank=True)
+    impact_age_group = models.CharField(max_length=40, null=True, blank=True)
     unit_cost = models.DecimalField(max_digits=19, decimal_places=2, null=False, blank=False, default=0)
     # When False, the line is an absolute / fixed cost: the conversion factor is ignored and no
-    # population layer applies.
+    # population layer or impact metric applies. When True, exactly one of them drives the quantity.
     is_proportional = models.BooleanField(default=False)
     # Raw number entered by the user; interpreted via ``invert_conversion_factor`` to produce
     # ``conversion_ratio``.
     conversion_factor = models.DecimalField(max_digits=19, decimal_places=6, default=Decimal("1"))
     # When True, ``conversion_factor`` is inverted (1 / value) to get the canonical ratio.
     invert_conversion_factor = models.BooleanField(default=False)
-    # Proportional lines: percentage (0-100) of the population layer reached. Fixed lines: the
+    # Proportional lines: percentage (0-100) of the population layer or impact metric reached. Fixed lines: the
     # quantity costed per year. See ``default_coverage``.
     coverage = models.DecimalField(
         max_digits=19,
@@ -94,6 +102,10 @@ class InterventionCostBreakdownLine(models.Model):
     @staticmethod
     def default_coverage(is_proportional):
         return MAX_COVERAGE_PERCENTAGE if is_proportional else Decimal("1")
+
+    @property
+    def is_impact_driven(self):
+        return self.is_proportional and bool(self.impact_metric)
 
     @property
     def conversion_ratio(self):

@@ -269,6 +269,8 @@
     "iaso.snt_malaria.budgeting.costLine.fixedLabel": "Fixed cost line",
     "iaso.snt_malaria.budgeting.costLine.proportionalTooltip": "inputs are percentages relative to the cost driver (population).",
     "iaso.snt_malaria.budgeting.costLine.fixedTooltip": "inputs are absolute amounts.",
+    "iaso.snt_malaria.budgeting.costLine.impactLabel": "Impact-driven cost line",
+    "iaso.snt_malaria.budgeting.costLine.impactTooltip": "inputs are percentages relative to the cost driver (predicted impact).",
     "iaso.snt_malaria.budgeting.costChart": "Cost chart",
     "iaso.snt_malaria.budgeting.expandRow": "Expand row",
     "iaso.snt_malaria.budgeting.tableAriaLabel": "Budget table",
@@ -799,6 +801,8 @@
     "iaso.snt_malaria.yearStepper.choose": "Choose year",
     "iaso.snt_malaria.label.clearSearch": "Clear search",
     "iaso.snt_malaria.assignmentTable.costItemValue": "Cost item value",
+    "iaso.snt_malaria.budgeting.costLine.casesPerUnit": "Cases per {unit}",
+    "iaso.snt_malaria.budgeting.costLine.unitPerCase": "{unit} per case",
     "iaso.snt_malaria.orgUnitTree.selectTooltip": "Click to select",
     "iaso.snt_malaria.orgUnitTree.deselectTooltip": "Click to deselect",
     "iaso.snt_malaria.orgUnitTree.selectedCount": "{count} of {total} selected",
@@ -816,5 +820,10 @@
     "iaso.snt_malaria.impact.pfprEvolutionNote": "Change from {firstYear} to {lastYear}",
     "iaso.snt_malaria.impact.yearlyAverageNote": "Yearly average",
     "iaso.snt_malaria.impact.annotatedYearlyAverageNote": "{annotation}, yearly average",
-    "iaso.snt_malaria.costManagement.budget.costDriver": "Cost driver"
+    "iaso.snt_malaria.costManagement.budget.costDriver": "Cost driver",
+    "iaso.snt_malaria.costManagement.budget.fromImpact": "Impact",
+    "iaso.snt_malaria.costManagement.budget.impactDriverHelper": "Predicted per district, year and age group. The budget updates when impact data changes.",
+    "iaso.snt_malaria.costManagement.budget.impactMetric": "Impact metric",
+    "iaso.snt_malaria.costManagement.budget.impactMetricWithAgeGroup": "{metric} ({ageGroup})",
+    "iaso.snt_malaria.settings.interventions.costItemImpactLabel": "Cost item driven by an impact metric"
 }

@@ -36,6 +36,13 @@ export const ImpactMetricKey = {
 export type ImpactMetricKey =
     (typeof ImpactMetricKey)[keyof typeof ImpactMetricKey];
 
+/** The metrics that count people, which a cost item can be driven by. */
+export type CountableImpactMetricKey =
+    | typeof ImpactMetricKey.Cases
+    | typeof ImpactMetricKey.UncomplicatedCases
+    | typeof ImpactMetricKey.SevereCases
+    | typeof ImpactMetricKey.DirectDeaths;
+
 /** Shared impact metric fields on scenario, year, and org-unit payloads. */
 export type ImpactMetrics = {
     [K in ImpactMetricKey]: ImpactMetricWithConfidenceInterval;
@@ -74,6 +81,7 @@ export type ImpactProviderMeta = {
     provider_key: string;
     metric_annotations: Partial<Record<ImpactMetricKey, string>>;
     version: string | null;
+    countable_metrics: CountableImpactMetricKey[];
 };
 
 export type InterventionRef = {

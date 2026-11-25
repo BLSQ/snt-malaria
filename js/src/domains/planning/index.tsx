@@ -35,6 +35,7 @@ import { useGetInterventionAssignments } from './hooks/useGetInterventionAssignm
 import { useGetOrgUnits } from './hooks/useGetOrgUnits';
 import { useGetScenarioBudget } from './hooks/useGetScenarioBudget';
 import { useGetScenarioRules } from './hooks/useGetScenarioRules';
+import { getBudgetErrorMessage } from './libs/budget-error';
 import { ScenarioRulePreview } from './types/scenarioRule';
 import { useUserCanEditScenario } from './utils/permissions';
 
@@ -74,9 +75,11 @@ export const Planning: FC = () => {
     } = useGetScenarioRules(scenarioId);
     const { data: interventionAssignments } =
         useGetInterventionAssignments(scenarioId);
-    const { data: budget, isLoading: isLoadingBudget } = useGetScenarioBudget(
-        scenario?.id,
-    );
+    const {
+        data: budget,
+        isLoading: isLoadingBudget,
+        error: budgetError,
+    } = useGetScenarioBudget(scenario?.id, undefined, true);
 
     const { mutateAsync: deleteScenario } = useDeleteScenario(() => {
         navigate('/');
@@ -252,6 +255,9 @@ export const Planning: FC = () => {
                             isBudgetLoaded={
                                 Boolean(orgUnits) && !isLoadingBudget
                             }
+                            budgetErrorMessage={getBudgetErrorMessage(
+                                budgetError,
+                            )}
                         />
                     </MainColumn>
                 </SidebarLayout>

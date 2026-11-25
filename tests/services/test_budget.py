@@ -1,4 +1,7 @@
 from decimal import Decimal
+from unittest.mock import ANY, patch
+
+from django.utils import timezone
 
 from iaso.models import MetricType, MetricValue
 from plugins.snt_malaria.models import (
@@ -8,8 +11,13 @@ from plugins.snt_malaria.models import (
     ScenarioRuleCostOverride,
 )
 from plugins.snt_malaria.models.cost_unit_type import CostUnitType
+from plugins.snt_malaria.providers.impact.base import OrgUnitMappingError
 from plugins.snt_malaria.services import BudgetCalculationService
+from plugins.snt_malaria.services.budget.budget_calculation import BudgetImpactUnavailableError
 from plugins.snt_malaria.tests.common_base import SNTMalariaTestCase
+
+
+BUDGET_SERVICE_MODULE = "plugins.snt_malaria.services.budget.budget_calculation"
 
 
 class BudgetCalculationServiceTestCase(SNTMalariaTestCase):
@@ -626,3 +634,198 @@ class BudgetCalculationServiceTestCase(SNTMalariaTestCase):
         rule_grant_cost = next(item for item in grant_costs if item.grant_id == grant.id)
         # 330 per year (1 * 1.1 * 300) for 2025 and 2026
         self.assertEqual(rule_grant_cost.total_cost, 660.0)
+
+
+def _org_unit_impact(org_unit, uncomplicated, severe):
+    return {
+        "org_unit_id": org_unit.id,
+        "number_uncomplicated_cases": {"value": uncomplicated},
+        "number_severe_cases": {"value": severe},
+        "number_cases": {"value": uncomplicated + severe},
+        "direct_deaths": {"value": None},
+        "prevalence_rate": {"value": 0.2},
+    }
+
+
+@patch(f"{BUDGET_SERVICE_MODULE}.get_or_compute_scenario_impact")
+@patch(f"{BUDGET_SERVICE_MODULE}.get_provider_for_account")
+class BudgetImpactDriverTestCase(SNTMalariaTestCase):
+    def setUp(self):
+        super().setUp()
+        self.scenario = self.create_snt_scenario(self.account, self.user, start_year=2025, end_year=2026)
+        defaults = self.create_snt_default_interventions_setup(scenario=self.scenario)
+        self.intervention_smc = defaults["intervention_smc"]
+        self.district_1 = defaults["district_1"]
+        self.district_2 = defaults["district_2"]
+        self.create_snt_assignment(self.scenario, self.district_1, self.intervention_smc)
+
+        self.uncomplicated_line = self.create_snt_cost_line(
+            self.intervention_smc,
+            name="Treatment of uncomplicated cases",
+            is_proportional=True,
+            impact_metric=InterventionCostBreakdownLine.ImpactMetric.NUMBER_UNCOMPLICATED_CASES,
+            impact_age_group="0-100",
+            conversion_factor=Decimal("3"),
+            unit_cost=Decimal("0.50"),
+            coverage=Decimal("80"),
+            buffer=Decimal("0"),
+        )
+        self.severe_line = self.create_snt_cost_line(
+            self.intervention_smc,
+            name="Treatment of severe cases",
+            is_proportional=True,
+            impact_metric=InterventionCostBreakdownLine.ImpactMetric.NUMBER_SEVERE_CASES,
+            impact_age_group="0-100",
+            unit_cost=Decimal("10.00"),
+            buffer=Decimal("0"),
+        )
+        self.impact = {
+            "by_year": [
+                {
+                    "year": 2025,
+                    "org_units": [
+                        _org_unit_impact(self.district_1, 1000, 50),
+                        _org_unit_impact(self.district_2, 3000, 150),
+                    ],
+                },
+                {
+                    "year": 2026,
+                    "org_units": [
+                        _org_unit_impact(self.district_1, 800, 40),
+                        _org_unit_impact(self.district_2, 2000, 100),
+                    ],
+                },
+            ]
+        }
+
+    def _breakdown_by_line(self, result):
+        return {item.id: item for item in result.interventions[0].cost_breakdown}
+
+    def test_impact_lines_scale_each_district_by_its_predicted_cases(self, mock_get_provider, mock_get_impact):
+        mock_get_impact.return_value = self.impact
+
+        result = BudgetCalculationService(self.scenario).calculate_year(2025)
+
+        breakdown = self._breakdown_by_line(result)
+        uncomplicated = breakdown[self.uncomplicated_line.id]
+        # quantity = cases * coverage(0.8) * factor(3): district_1 2400 + district_2 7200
+        self.assertEqual(uncomplicated.quantity, Decimal("9600"))
+        self.assertEqual(uncomplicated.total_cost, Decimal("4800"))
+        self.assertEqual(uncomplicated.population, Decimal("4000"))
+        self.assertEqual(uncomplicated.impact_metric, "number_uncomplicated_cases")
+        self.assertEqual(uncomplicated.impact_age_group, "0-100")
+        self.assertIsNone(uncomplicated.target_population_layer_id)
+        severe = breakdown[self.severe_line.id]
+        self.assertEqual(severe.quantity, Decimal("200"))
+        self.assertEqual(severe.total_cost, Decimal("2000"))
+
+        cost_by_org_unit = {item.org_unit_id: item.total_cost for item in result.org_units_costs}
+        self.assertEqual(cost_by_org_unit, {self.district_1.id: Decimal("1700"), self.district_2.id: Decimal("5100")})
+
+    def test_impact_is_requested_for_the_whole_scenario_years_and_line_age_group(
+        self, mock_get_provider, mock_get_impact
+    ):
+        """Impact is fetched for the whole scenario, whatever the org unit selection, so selections share the cache."""
+        mock_get_impact.return_value = self.impact
+
+        BudgetCalculationService(self.scenario, org_unit_ids=[self.district_1.id])
+
+        mock_get_impact.assert_called_once_with(
+            mock_get_provider.return_value, self.scenario, "0-100", 2025, 2026, ttl=ANY
+        )
+
+    def test_impact_lines_follow_the_year_of_the_prediction(self, mock_get_provider, mock_get_impact):
+        mock_get_impact.return_value = self.impact
+
+        result = BudgetCalculationService(self.scenario).calculate_year(2026)
+
+        severe = self._breakdown_by_line(result)[self.severe_line.id]
+        self.assertEqual(severe.quantity, Decimal("140"))
+
+    def test_budget_fails_without_impact_provider(self, mock_get_provider, mock_get_impact):
+        mock_get_provider.return_value = None
+
+        with self.assertRaises(BudgetImpactUnavailableError):
+            BudgetCalculationService(self.scenario)
+
+    def test_budget_fails_when_the_provider_raises(self, mock_get_provider, mock_get_impact):
+        mock_get_impact.side_effect = OrgUnitMappingError("boom")
+
+        with self.assertRaises(BudgetImpactUnavailableError):
+            BudgetCalculationService(self.scenario)
+
+    def test_budget_fails_when_a_district_has_no_prediction(self, mock_get_provider, mock_get_impact):
+        self.impact["by_year"][0]["org_units"].pop()
+        mock_get_impact.return_value = self.impact
+        service = BudgetCalculationService(self.scenario)
+
+        with self.assertRaises(BudgetImpactUnavailableError):
+            service.calculate_year(2025)
+
+    def test_budget_does_not_need_a_prediction_for_a_year_without_coverage(self, mock_get_provider, mock_get_impact):
+        self.impact["by_year"].pop()
+        mock_get_impact.return_value = self.impact
+        rule = self.create_snt_rule(self.scenario, [self.intervention_smc])
+        InterventionAssignment.objects.filter(intervention=self.intervention_smc).update(rule=rule)
+        for line in (self.uncomplicated_line, self.severe_line):
+            self.create_snt_rule_cost_override(rule, line, year=2026, coverage=Decimal("0"))
+
+        result = BudgetCalculationService(self.scenario).calculate_year(2026)
+
+        self.assertEqual(result.total_cost, Decimal("0"))
+
+    def test_budget_without_impact_lines_does_not_query_the_provider(self, mock_get_provider, mock_get_impact):
+        InterventionCostBreakdownLine.objects.all().delete()
+
+        BudgetCalculationService(self.scenario).calculate_all_years()
+
+        mock_get_provider.assert_not_called()
+        mock_get_impact.assert_not_called()
+
+    def test_impact_lines_of_unselected_interventions_do_not_query_the_provider(
+        self, mock_get_provider, mock_get_impact
+    ):
+        BudgetCalculationService(self.scenario, org_unit_ids=[self.create_snt_org_unit().id])
+
+        mock_get_provider.assert_not_called()
+
+
+class BudgetImpactDriverWithFakeProviderTestCase(SNTMalariaTestCase):
+    """End to end through the fake provider: predictions depend on each district's intervention mix."""
+
+    def setUp(self):
+        super().setUp()
+        self.year = timezone.now().year
+        self.scenario = self.create_snt_scenario(self.account, self.user, start_year=self.year, end_year=self.year)
+        org_unit_type = self.create_snt_org_unit_type()
+        self.district_1 = self.create_snt_org_unit(org_unit_type=org_unit_type, name="District 1")
+        self.district_2 = self.create_snt_org_unit(org_unit_type=org_unit_type, name="District 2")
+
+        population = MetricType.objects.create(account=self.account, name="Population", code="POPULATION")
+        for district in (self.district_1, self.district_2):
+            MetricValue.objects.create(metric_type=population, org_unit=district, year=self.year, value=100000)
+        self.create_snt_impact_provider_config(config={"population_metric_code": "POPULATION"})
+
+        category = self.create_snt_intervention_category()
+        case_management = self.create_snt_intervention(
+            intervention_category=category, name="Case management", code="cm", impact_ref="impact_1"
+        )
+        smc = self.create_snt_intervention(
+            intervention_category=category, name="SMC", code="smc", impact_ref="impact_5"
+        )
+        self.create_snt_assignment(self.scenario, self.district_1, case_management)
+        self.create_snt_assignment(self.scenario, self.district_2, case_management)
+        self.create_snt_assignment(self.scenario, self.district_2, smc)
+        self.line = self.create_snt_cost_line(
+            case_management,
+            is_proportional=True,
+            impact_metric=InterventionCostBreakdownLine.ImpactMetric.NUMBER_SEVERE_CASES,
+            impact_age_group="0-100",
+        )
+
+    def test_districts_with_a_stronger_intervention_mix_cost_less(self):
+        result = BudgetCalculationService(self.scenario).calculate_year(self.year)
+
+        cost_by_org_unit = {item.org_unit_id: item.total_cost for item in result.org_units_costs}
+        self.assertGreater(cost_by_org_unit[self.district_1.id], cost_by_org_unit[self.district_2.id])
+        self.assertGreater(cost_by_org_unit[self.district_2.id], 0)

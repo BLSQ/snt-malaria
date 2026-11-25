@@ -121,6 +121,8 @@ export const CostItemsManagement: FC = () => {
                 unit_cost: 0,
                 intervention: group.intervention.id,
                 population_layer: null,
+                impact_metric: null,
+                impact_age_group: null,
                 is_proportional: true,
                 conversion_factor: 1,
                 invert_conversion_factor: false,

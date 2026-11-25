@@ -1,4 +1,5 @@
 import React, { FC, ReactElement, ReactNode } from 'react';
+import Alert from '@mui/material/Alert/Alert';
 import Box from '@mui/material/Box/Box';
 import Card from '@mui/material/Card/Card';
 import { SxStyles } from 'Iaso/types/general';
@@ -34,6 +35,7 @@ type Props = {
     ruleFormActions?: RuleFormActions;
     scenarioRules: ScenarioRule[];
     isBudgetLoaded: boolean;
+    budgetErrorMessage?: string;
 };
 
 export const PlanningMainColumn: FC<Props> = ({
@@ -44,6 +46,7 @@ export const PlanningMainColumn: FC<Props> = ({
     ruleFormActions,
     scenarioRules,
     isBudgetLoaded,
+    budgetErrorMessage,
 }) => {
     const { activeTab, setOverridesTabContainer } = usePlanningContext();
 
@@ -83,9 +86,12 @@ export const PlanningMainColumn: FC<Props> = ({
                             sx={styles.overridesScroll}
                         />
                     )}
-                    {activeTab === 'budget' && isBudgetLoaded && (
-                        <BudgetTable />
-                    )}
+                    {activeTab === 'budget' &&
+                        (budgetErrorMessage ? (
+                            <Alert severity="error">{budgetErrorMessage}</Alert>
+                        ) : (
+                            isBudgetLoaded && <BudgetTable />
+                        ))}
                 </CardStyled>
             </Card>
         </PaperFullHeight>

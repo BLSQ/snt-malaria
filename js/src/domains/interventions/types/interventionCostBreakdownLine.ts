@@ -1,3 +1,5 @@
+import { CountableImpactMetricKey } from '../../compareCustomize/types';
+
 export type InterventionCostBreakdownLine = {
     name: string;
     category: string;
@@ -9,6 +11,8 @@ export type InterventionCostBreakdownLine = {
     intervention: number;
     population_layer: number | null;
     population_layer_label: string | null;
+    impact_metric: CountableImpactMetricKey | null;
+    impact_age_group: string | null;
     is_proportional: boolean;
     conversion_factor: number | string;
     invert_conversion_factor: boolean;

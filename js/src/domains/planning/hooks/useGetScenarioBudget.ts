@@ -5,11 +5,13 @@ import {
     ORG_UNIT_IDS_API_PARAM,
     serializeOrgUnitIds,
 } from '../../../utils/orgUnitIdsParam';
+import { BUDGET_UNAVAILABLE_STATUS } from '../libs/budget-error';
 import { BudgetCalculationResponse } from '../types/budget';
 
 export const useGetScenarioBudget = (
     scenarioId?: number,
     orgUnitIds?: number[],
+    showsBudgetUnavailable = false,
 ): UseQueryResult<BudgetCalculationResponse, Error> => {
     const params = new URLSearchParams({ scenario_id: String(scenarioId) });
     const serializedOrgUnitIds = serializeOrgUnitIds(orgUnitIds);
@@ -32,6 +34,8 @@ export const useGetScenarioBudget = (
             retry: false,
             refetchOnWindowFocus: false,
         },
-        ignoreErrorCodes: [404],
+        ignoreErrorCodes: showsBudgetUnavailable
+            ? [404, BUDGET_UNAVAILABLE_STATUS]
+            : [404],
     });
 };

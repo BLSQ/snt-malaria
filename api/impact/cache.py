@@ -53,6 +53,35 @@ def set(scenario_id, age_group, year_from, year_to, org_unit_ids, data, ttl) -> 
         cache.set(key, data, ttl)
 
 
+def get_or_compute_scenario_impact(
+    provider, scenario, age_group, year_from, year_to, org_unit_ids=None, ttl=None
+) -> dict:
+    """Serialized scenario impact, served from the cache when the TTL (default: the account's) allows it."""
+    from plugins.snt_malaria.api.impact.serializers import ScenarioImpactSerializer
+    from plugins.snt_malaria.services.impact import ImpactService
+
+    if ttl is None:
+        ttl = get_ttl(scenario.account_id)
+    key = _build_key(scenario.id, age_group, year_from, year_to, org_unit_ids) if ttl else None
+    if key:
+        cached = cache.get(key)
+        if cached is not None:
+            return cached
+
+    result = ImpactService(provider).get_scenario_impact(
+        scenario=scenario,
+        age_group=age_group,
+        year_from=year_from,
+        year_to=year_to,
+        org_unit_ids=org_unit_ids,
+    )
+    data = ScenarioImpactSerializer(result).data
+
+    if key:
+        cache.set(key, data, ttl)
+    return data
+
+
 def invalidate_account(account_id) -> None:
     cache.delete(_generation_key(account_id))
 

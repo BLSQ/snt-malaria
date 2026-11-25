@@ -39,6 +39,8 @@ const makeCostLine = (
     invert_conversion_factor: false,
     target_population: null,
     target_population_layer_id: null,
+    impact_metric: null,
+    impact_age_group: null,
     population: 0,
     is_proportional: false,
     yearly_value: 0,

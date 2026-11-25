@@ -13,6 +13,7 @@ from plugins.snt_malaria.models import ImpactProviderConfig, Intervention
 from plugins.snt_malaria.providers.impact.base import (
     INCIDENCE_POPULATION_UNIT,
     BulkMatchResult,
+    ImpactMetric,
     ImpactMetricWithConfidenceInterval,
     ImpactProvider,
     ImpactProviderMeta,
@@ -69,6 +70,11 @@ class SwissTPHEmulatorImpactProvider(ImpactProvider):
     meta = ImpactProviderMeta(
         provider_key=ImpactProviderConfig.ProviderKey.SWISSTPH_EMULATOR,
         metric_annotations=ALL_CASES_ANNOTATIONS,
+        countable_metrics=(
+            ImpactMetric.NUMBER_CASES,
+            ImpactMetric.NUMBER_UNCOMPLICATED_CASES,
+            ImpactMetric.NUMBER_SEVERE_CASES,
+        ),
     )
 
     def __init__(self, config_id: int, config: dict, secret: str):

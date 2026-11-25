@@ -235,6 +235,14 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.budgeting.costLine.unitPerPerson',
         defaultMessage: '{unit} per person',
     },
+    budgetingCostLineCasesPerUnit: {
+        id: 'iaso.snt_malaria.budgeting.costLine.casesPerUnit',
+        defaultMessage: 'Cases per {unit}',
+    },
+    budgetingCostLineUnitPerCase: {
+        id: 'iaso.snt_malaria.budgeting.costLine.unitPerCase',
+        defaultMessage: '{unit} per case',
+    },
     budgetingCostLineBuffer: {
         id: 'iaso.snt_malaria.budgeting.costLine.buffer',
         defaultMessage: 'Buffer',
@@ -255,6 +263,15 @@ export const MESSAGES = defineMessages({
     budgetingCostLineFixedTooltip: {
         id: 'iaso.snt_malaria.budgeting.costLine.fixedTooltip',
         defaultMessage: 'inputs are absolute amounts.',
+    },
+    budgetingCostLineImpactLabel: {
+        id: 'iaso.snt_malaria.budgeting.costLine.impactLabel',
+        defaultMessage: 'Impact-driven cost line',
+    },
+    budgetingCostLineImpactTooltip: {
+        id: 'iaso.snt_malaria.budgeting.costLine.impactTooltip',
+        defaultMessage:
+            'inputs are percentages relative to the cost driver (predicted impact).',
     },
     cancel: {
         defaultMessage: 'Cancel',
@@ -1405,9 +1422,26 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.costManagement.budget.fixedCount',
         defaultMessage: 'Fixed count',
     },
+    fromImpact: {
+        id: 'iaso.snt_malaria.costManagement.budget.fromImpact',
+        defaultMessage: 'Impact',
+    },
     costDriverLabel: {
         id: 'iaso.snt_malaria.costManagement.budget.costDriver',
         defaultMessage: 'Cost driver',
+    },
+    impactMetricLabel: {
+        id: 'iaso.snt_malaria.costManagement.budget.impactMetric',
+        defaultMessage: 'Impact metric',
+    },
+    impactMetricWithAgeGroup: {
+        id: 'iaso.snt_malaria.costManagement.budget.impactMetricWithAgeGroup',
+        defaultMessage: '{metric} ({ageGroup})',
+    },
+    impactDriverHelper: {
+        id: 'iaso.snt_malaria.costManagement.budget.impactDriverHelper',
+        defaultMessage:
+            'Predicted per district, year and age group. The budget updates when impact data changes.',
     },
     costItemValues: {
         id: 'iaso.snt_malaria.costManagement.budget.values',
@@ -1634,6 +1668,10 @@ export const MESSAGES = defineMessages({
     costItemProportionalLabel: {
         id: 'iaso.snt_malaria.settings.interventions.costItemProportionalLabel',
         defaultMessage: 'Proportional cost item',
+    },
+    costItemImpactLabel: {
+        id: 'iaso.snt_malaria.settings.interventions.costItemImpactLabel',
+        defaultMessage: 'Cost item driven by an impact metric',
     },
     addGrant: {
         id: 'iaso.snt_malaria.settings.grants.add',

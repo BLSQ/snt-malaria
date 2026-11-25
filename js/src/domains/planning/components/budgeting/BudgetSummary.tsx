@@ -1,5 +1,6 @@
 import React, { FC, useMemo } from 'react';
 import AccountBalanceOutlined from '@mui/icons-material/AccountBalanceOutlined';
+import Alert from '@mui/material/Alert/Alert';
 import Box from '@mui/material/Box/Box';
 import { blueGrey, red } from '@mui/material/colors';
 import useTheme from '@mui/material/styles/useTheme';
@@ -25,6 +26,7 @@ import { WidgetCard } from '../../../../components/WidgetCard';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
 import { useGetBudgetByGrant } from '../../hooks/useGetBudgetByGrant';
+import { getBudgetErrorMessage } from '../../libs/budget-error';
 import { formatBigNumber } from '../../libs/cost-utils';
 import { BudgetBarShape, BudgetChartDatum } from './BudgetBarShape';
 
@@ -41,7 +43,8 @@ export const BudgetSummary: FC = () => {
     const theme = useTheme();
     const { gridProps, axisProps } = useChartTheme();
     const { scenarioId, currency } = usePlanningContext();
-    const { data, isLoading } = useGetBudgetByGrant(scenarioId);
+    const { data, isLoading, error } = useGetBudgetByGrant(scenarioId);
+    const budgetErrorMessage = getBudgetErrorMessage(error);
 
     const withinColor = blueGrey[200]; // #B0BEC5
     const excessColor = red[500]; // #F44336
@@ -108,69 +111,76 @@ export const BudgetSummary: FC = () => {
             isLoading={isLoading}
             bodySx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
         >
-            {!isLoading && chartData.length === 0 ? (
-                <Typography variant="body2" color="textSecondary">
-                    {formatMessage(MESSAGES.noBudgetData)}
-                </Typography>
-            ) : (
-                <>
-                    <Typography variant="h5" sx={{ fontWeight: 600 }}>
-                        {formatCurrencyAmount(Math.round(totalCost), currency)}
-                    </Typography>
-                    <Box sx={styles.chartBody}>
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart
-                                data={chartData}
-                                margin={{
-                                    top: 8,
-                                    right: 8,
-                                    left: 0,
-                                    bottom: 0,
-                                }}
-                            >
-                                <CartesianGrid
-                                    vertical={false}
-                                    {...gridProps}
-                                />
-                                <XAxis
-                                    dataKey="name"
-                                    interval={0}
-                                    {...axisProps}
-                                    tickMargin={4}
-                                />
-                                <YAxis
-                                    domain={[0, yMax]}
-                                    tickFormatter={value =>
-                                        formatBigNumber(
-                                            value as number,
-                                            currency,
-                                        )
-                                    }
-                                    {...axisProps}
-                                    width={yAxisWidth}
-                                    tickMargin={2}
-                                />
-                                <Tooltip
-                                    cursor={false}
-                                    content={renderTooltip}
-                                />
-                                <Bar
-                                    dataKey="cost"
-                                    maxBarSize={56}
-                                    isAnimationActive={false}
-                                    shape={
-                                        <BudgetBarShape
-                                            withinColor={withinColor}
-                                            excessColor={excessColor}
-                                            targetColor={targetColor}
-                                        />
-                                    }
-                                />
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </Box>
-                </>
+            {budgetErrorMessage && (
+                <Alert severity="error">{budgetErrorMessage}</Alert>
             )}
+            {!budgetErrorMessage &&
+                (!isLoading && chartData.length === 0 ? (
+                    <Typography variant="body2" color="textSecondary">
+                        {formatMessage(MESSAGES.noBudgetData)}
+                    </Typography>
+                ) : (
+                    <>
+                        <Typography variant="h5" sx={{ fontWeight: 600 }}>
+                            {formatCurrencyAmount(
+                                Math.round(totalCost),
+                                currency,
+                            )}
+                        </Typography>
+                        <Box sx={styles.chartBody}>
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart
+                                    data={chartData}
+                                    margin={{
+                                        top: 8,
+                                        right: 8,
+                                        left: 0,
+                                        bottom: 0,
+                                    }}
+                                >
+                                    <CartesianGrid
+                                        vertical={false}
+                                        {...gridProps}
+                                    />
+                                    <XAxis
+                                        dataKey="name"
+                                        interval={0}
+                                        {...axisProps}
+                                        tickMargin={4}
+                                    />
+                                    <YAxis
+                                        domain={[0, yMax]}
+                                        tickFormatter={value =>
+                                            formatBigNumber(
+                                                value as number,
+                                                currency,
+                                            )
+                                        }
+                                        {...axisProps}
+                                        width={yAxisWidth}
+                                        tickMargin={2}
+                                    />
+                                    <Tooltip
+                                        cursor={false}
+                                        content={renderTooltip}
+                                    />
+                                    <Bar
+                                        dataKey="cost"
+                                        maxBarSize={56}
+                                        isAnimationActive={false}
+                                        shape={
+                                            <BudgetBarShape
+                                                withinColor={withinColor}
+                                                excessColor={excessColor}
+                                                targetColor={targetColor}
+                                            />
+                                        }
+                                    />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </Box>
+                    </>
+                ))}
         </WidgetCard>
     );
 };

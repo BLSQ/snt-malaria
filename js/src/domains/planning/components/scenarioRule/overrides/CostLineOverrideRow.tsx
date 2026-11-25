@@ -1,5 +1,4 @@
 import React, { FC, MouseEvent, useCallback, useMemo } from 'react';
-import GroupsIcon from '@mui/icons-material/Groups';
 import TagIcon from '@mui/icons-material/Tag';
 import UndoIcon from '@mui/icons-material/Undo';
 import Box from '@mui/material/Box/Box';
@@ -15,7 +14,10 @@ import {
 import { overrideColors } from '../../../../../constants/overrideColors';
 import { InterventionCostBreakdownLine } from '../../../../interventions/types';
 import {
+    COST_DRIVER_ICONS,
+    COST_ITEM_DRIVER_MESSAGES,
     formatConversionDirection,
+    getCostDriver,
     getDefaultCoverage,
 } from '../../../../interventions/utils/costBreakdownLine';
 import { MESSAGES } from '../../../../messages';
@@ -137,12 +139,16 @@ export const CostLineOverrideRow: FC<Props> = ({
         [line.id, onChange],
     );
 
+    const driver = getCostDriver(line);
+    const DriverIcon = driver === 'fixed' ? TagIcon : COST_DRIVER_ICONS[driver];
+
     const caption = line.is_proportional
         ? formatConversionDirection(
               formatMessage,
               line.unit_type_label,
               line.conversion_factor,
               line.invert_conversion_factor,
+              driver === 'impact',
           )
         : formatMessage(MESSAGES.fixedCountCaption, {
               unit: line.unit_type_label,
@@ -156,21 +162,13 @@ export const CostLineOverrideRow: FC<Props> = ({
                     tile={
                         <Tooltip
                             title={formatMessage(
-                                line.is_proportional
-                                    ? MESSAGES.costItemProportionalLabel
-                                    : MESSAGES.costItemFixedLabel,
+                                COST_ITEM_DRIVER_MESSAGES[driver],
                             )}
                         >
                             <Box component="span" sx={overridesGridStyles.tile}>
-                                {line.is_proportional ? (
-                                    <GroupsIcon
-                                        sx={overridesGridStyles.smallIcon}
-                                    />
-                                ) : (
-                                    <TagIcon
-                                        sx={overridesGridStyles.smallIcon}
-                                    />
-                                )}
+                                <DriverIcon
+                                    sx={overridesGridStyles.smallIcon}
+                                />
                             </Box>
                         </Tooltip>
                     }
