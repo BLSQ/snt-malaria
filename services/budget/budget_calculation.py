@@ -1,13 +1,8 @@
-import logging
-
 from collections import defaultdict
 from decimal import Decimal
 from typing import Any, Optional
 
-from django.utils.translation import gettext_lazy as _
-
 from iaso.models import MetricValue
-from plugins.snt_malaria.api.impact.cache import get_or_compute_scenario_impact, get_ttl
 from plugins.snt_malaria.models import (
     BudgetSettings,
     Grant,
@@ -16,8 +11,6 @@ from plugins.snt_malaria.models import (
     ScenarioRuleIntervention,
 )
 from plugins.snt_malaria.models.cost_breakdown import compute_conversion_ratio
-from plugins.snt_malaria.providers.impact import get_provider_for_account
-from plugins.snt_malaria.providers.impact.base import ImpactProviderError
 
 from .dataclasses import (
     BudgetBreakdownItem,
@@ -29,21 +22,7 @@ from .dataclasses import (
     BudgetOrgUnitItem,
     BudgetYearResult,
 )
-
-
-logger = logging.getLogger(__name__)
-
-
-MISSING_IMPACT_MESSAGE = _(
-    "The budget cannot be calculated because impact data is missing for some districts or years of this scenario."
-)
-NO_IMPACT_PROVIDER_MESSAGE = _("The budget cannot be calculated because no impact data provider is configured.")
-
-
-class BudgetImpactUnavailableError(Exception):
-    def __init__(self, message=MISSING_IMPACT_MESSAGE):
-        super().__init__(message)
-        self.message = message
+from .impact_driver import BudgetImpactDriver
 
 
 class BudgetCalculationService:
@@ -133,55 +112,25 @@ class BudgetCalculationService:
             if self.selected_org_unit_ids is None or assignment.org_unit_id in self.selected_org_unit_ids
         ]
         self.fixed_cost_share_by_intervention_id = self._fixed_cost_shares()
-        self.impact_by_key = self._load_impact(cost_lines)
+        self.impact_driver = BudgetImpactDriver(
+            scenario, cost_lines, {assignment.intervention_id for assignment in self.costed_assignments}
+        )
 
         budget_settings = BudgetSettings.objects.filter(account=scenario.account).first()
         self.inflation_rate = Decimal(str(budget_settings.inflation_rate)) if budget_settings else Decimal("0")
         self.buffer = Decimal(str(budget_settings.buffer)) if budget_settings else Decimal("1.1")
 
-    def _load_impact(self, cost_lines):
-        """Impact metric values per (org unit, year, metric, age group), predicted from each org unit's intervention mix."""
-        costed_intervention_ids = {assignment.intervention_id for assignment in self.costed_assignments}
-        metrics_by_age_group = defaultdict(set)
-        for line in cost_lines:
-            if line.is_impact_driven and line.intervention_id in costed_intervention_ids:
-                metrics_by_age_group[line.impact_age_group].add(line.impact_metric)
-        if not metrics_by_age_group:
-            return {}
-
-        provider = get_provider_for_account(self.scenario.account)
-        if provider is None:
-            raise BudgetImpactUnavailableError(NO_IMPACT_PROVIDER_MESSAGE)
-
-        # Fetched for the whole scenario so every org unit selection shares one cache entry.
-        ttl = get_ttl(self.scenario.account_id)
-        impact_by_key = {}
-        for age_group, metrics in sorted(metrics_by_age_group.items()):
-            try:
-                impact = get_or_compute_scenario_impact(
-                    provider, self.scenario, age_group, self.start_year, self.end_year, ttl=ttl
-                )
-            except ImpactProviderError:
-                logger.exception("Impact provider failed for the budget of scenario %d", self.scenario.id)
-                raise BudgetImpactUnavailableError()
-            for year_impact in impact["by_year"]:
-                for org_unit_impact in year_impact["org_units"]:
-                    for metric in metrics:
-                        value = org_unit_impact[metric]["value"]
-                        if value is not None:
-                            key = (org_unit_impact["org_unit_id"], year_impact["year"], metric, age_group)
-                            impact_by_key[key] = Decimal(str(value))
-        return impact_by_key
-
     def _driver_value(self, line, org_unit_id, year):
+        """The line's driver value, or None when its impact prediction is missing."""
         if line.is_impact_driven:
-            key = (org_unit_id, year, line.impact_metric, line.impact_age_group)
-            if key not in self.impact_by_key:
-                raise BudgetImpactUnavailableError()
-            return self.impact_by_key[key]
+            return self.impact_driver.value(line, org_unit_id, year)
         if line.population_layer_id is None:
             return Decimal("0")
         return self.population_by_key.get((org_unit_id, year, line.population_layer_id), Decimal("0"))
+
+    def impact_issues(self):
+        """The impact issues of the impact-driven cells costed so far."""
+        return self.impact_driver.issues()
 
     def _fixed_cost_candidates(self, rule_interventions):
         """Per intervention, the rule interventions eligible to cost its fixed lines, highest priority first.
@@ -443,7 +392,7 @@ class BudgetCalculationService:
             return None
 
         driver_value = self._driver_value(line, org_unit_id, year)
-        if driver_value <= 0:
+        if driver_value is None or driver_value <= 0:
             return None
 
         conversion_ratio = compute_conversion_ratio(

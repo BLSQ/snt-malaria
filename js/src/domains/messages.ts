@@ -273,6 +273,54 @@ export const MESSAGES = defineMessages({
         defaultMessage:
             'inputs are percentages relative to the cost driver (predicted impact).',
     },
+    impactIssueNoProvider: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.noProvider',
+        defaultMessage:
+            '{itemCount, plural, one {{costItems} is not budgeted: it is impact-driven} other {{costItems} are not budgeted: they are impact-driven}}' +
+            ' and no impact provider is configured.',
+    },
+    impactIssueProviderError: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.providerError',
+        defaultMessage:
+            '{itemCount, plural, one {{costItems} is not budgeted: it is impact-driven} other {{costItems} are not budgeted: they are impact-driven}}' +
+            ' and the impact data could not be loaded.',
+    },
+    impactIssueYearsNotCovered: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.yearsNotCovered',
+        defaultMessage:
+            '{itemCount, plural, one {{costItems} is not budgeted in {years}: it is impact-driven} other {{costItems} are not budgeted in {years}: they are impact-driven}}' +
+            ' and impact data only covers {coveredYears}.',
+    },
+    impactIssueNoImpactData: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.noImpactData',
+        defaultMessage:
+            '{itemCount, plural, one {{costItems} is not budgeted in {years}: it is impact-driven} other {{costItems} are not budgeted in {years}: they are impact-driven}}' +
+            ' and the impact provider has no data.',
+    },
+    impactIssueOrgUnitsNotFound: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.orgUnitsNotFound',
+        defaultMessage:
+            '{itemCount, plural, one {{costItems} is not budgeted in {districtCount, plural, one {# district}' +
+            ' other {# districts}}: it is impact-driven} other {{costItems} are not budgeted in {districtCount, plural, one {# district} other {# districts}}: they are impact-driven}}' +
+            ' and {districtCount, plural, one {the district is} other {the districts are}} missing from the impact data.',
+    },
+    impactIssueUnmatchedMix: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.unmatchedMix',
+        defaultMessage:
+            '{itemCount, plural, one {{costItems} is not budgeted in {districtCount, plural, one {# district}' +
+            ' other {# districts}}: it is impact-driven} other {{costItems} are not budgeted in {districtCount, plural, one {# district} other {# districts}}: they are impact-driven}}' +
+            ' and there is no impact data for {districtCount, plural, one {its} other {their}} mix {interventions}.',
+    },
+    impactIssueWithoutImpactRef: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.withoutImpactRef',
+        defaultMessage:
+            'The cost of {costItems} may be off in {districtCount, plural, one {# district} other {# districts}}: ' +
+            '{interventions}, which is part of {districtCount, plural, one {its} other {their}} mix, has no impact reference and is ignored.',
+    },
+    impactIssueMoreDistricts: {
+        id: 'iaso.snt_malaria.budgeting.impactIssue.moreDistricts',
+        defaultMessage: '+{count} more',
+    },
     cancel: {
         defaultMessage: 'Cancel',
         id: 'iaso.label.cancel',

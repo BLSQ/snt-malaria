@@ -1,4 +1,4 @@
-"""View-level cache for serialized impact API responses.
+"""Cache for serialized scenario impact, shared by the impact and budget APIs.
 
 Entries are keyed by (scenario_id, scenario.updated_at, latest
 updated_at of the scenario's assigned interventions, age_group,
@@ -42,26 +42,12 @@ def get_ttl(account) -> int:
     return row["cache_ttl_seconds"] if row else ImpactProviderConfig.DEFAULT_CACHE_TTL_SECONDS
 
 
-def get(scenario_id, age_group, year_from, year_to, org_unit_ids=None) -> dict | None:
-    key = _build_key(scenario_id, age_group, year_from, year_to, org_unit_ids)
-    return cache.get(key) if key else None
-
-
-def set(scenario_id, age_group, year_from, year_to, org_unit_ids, data, ttl) -> None:
-    key = _build_key(scenario_id, age_group, year_from, year_to, org_unit_ids)
-    if key:
-        cache.set(key, data, ttl)
-
-
-def get_or_compute_scenario_impact(
-    provider, scenario, age_group, year_from, year_to, org_unit_ids=None, ttl=None
-) -> dict:
-    """Serialized scenario impact, served from the cache when the TTL (default: the account's) allows it."""
+def get_or_compute_scenario_impact(provider, scenario, age_group, year_from, year_to, org_unit_ids=None) -> dict:
+    """Serialized scenario impact, served from the cache when the account's TTL allows it."""
     from plugins.snt_malaria.api.impact.serializers import ScenarioImpactSerializer
     from plugins.snt_malaria.services.impact import ImpactService
 
-    if ttl is None:
-        ttl = get_ttl(scenario.account_id)
+    ttl = get_ttl(scenario.account_id)
     key = _build_key(scenario.id, age_group, year_from, year_to, org_unit_ids) if ttl else None
     if key:
         cached = cache.get(key)

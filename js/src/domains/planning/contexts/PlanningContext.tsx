@@ -18,7 +18,7 @@ import { sortByStringProp } from '../../planning/libs/list-utils';
 import { Scenario } from '../../scenarios/types';
 import type { ExtraSlotState } from '../components/comparisonTab/useComparisonSlots';
 import { getScenarioYears } from '../libs/override-utils';
-import { Budget } from '../types/budget';
+import { Budget, BudgetImpactIssue } from '../types/budget';
 import {
     InterventionAssignmentResponse,
     InterventionPlan,
@@ -42,6 +42,7 @@ type PlanningContextType = {
     interventionAssignments: InterventionAssignmentResponse[];
     interventionPlans: InterventionPlan[];
     budgets: Budget[];
+    budgetImpactIssues: BudgetImpactIssue[];
     currency: string;
     startEditingRule: (rule?: ScenarioRule) => void;
     startDuplicatingRule: (rule: ScenarioRule) => void;
@@ -88,6 +89,7 @@ const PlanningContext = createContext<PlanningContextType>({
     interventionAssignments: [],
     interventionPlans: [],
     budgets: [],
+    budgetImpactIssues: [],
     currency: '',
     startEditingRule: () => {},
     startDuplicatingRule: () => {},
@@ -123,6 +125,7 @@ export const PlanningProvider = ({
     interventionCategories,
     interventionAssignments,
     budgets,
+    budgetImpactIssues,
     children,
 }: {
     scenarioId: number;
@@ -134,6 +137,7 @@ export const PlanningProvider = ({
     interventionCategories: InterventionCategory[];
     interventionAssignments: InterventionAssignmentResponse[];
     budgets: Budget[];
+    budgetImpactIssues: BudgetImpactIssue[];
     children: React.ReactNode;
 }) => {
     const [interventionPlans, setInterventionPlans] = useState<
@@ -265,6 +269,7 @@ export const PlanningProvider = ({
                 editingRule,
                 isDuplicatingRule,
                 budgets,
+                budgetImpactIssues,
                 currency,
                 startEditingRule,
                 startDuplicatingRule,

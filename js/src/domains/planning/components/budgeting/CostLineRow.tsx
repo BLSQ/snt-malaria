@@ -26,6 +26,8 @@ import {
     formatCost,
     formatQuantity,
 } from '../../libs/cost-utils';
+import { AffectedImpactIssue } from '../../libs/impact-issues';
+import { ImpactIssuesIndicator } from './ImpactIssuesIndicator';
 
 export type CostLineRowData = {
     id: number;
@@ -42,6 +44,7 @@ export type CostLineRowData = {
     targetPopulation: string | null;
     impactMetric: CountableImpactMetricKey | null;
     impactAgeGroup: string | null;
+    affectedImpactIssues: AffectedImpactIssue[];
     buffer: number;
 };
 
@@ -99,15 +102,27 @@ export const CostLineRow: FC<Props> = ({ costLine, yearRange }) => {
                     key={`cost_line_${costLine.label}_${year}`}
                     align="center"
                 >
-                    <Typography variant="body2" component="span">
-                        {formatCost(costLine.yearCosts[year] || 0, currency)}
-                    </Typography>
+                    <ImpactIssuesIndicator
+                        affectedIssues={costLine.affectedImpactIssues}
+                        year={year}
+                    >
+                        <Typography variant="body2" component="span">
+                            {formatCost(
+                                costLine.yearCosts[year] || 0,
+                                currency,
+                            )}
+                        </Typography>
+                    </ImpactIssuesIndicator>
                 </TableCell>
             ))}
             <TableCell align="right">
-                <Typography variant="body2" component="div">
-                    {formatCost(costLine.totalCost, currency)}
-                </Typography>
+                <ImpactIssuesIndicator
+                    affectedIssues={costLine.affectedImpactIssues}
+                >
+                    <Typography variant="body2" component="span">
+                        {formatCost(costLine.totalCost, currency)}
+                    </Typography>
+                </ImpactIssuesIndicator>
                 {costLine.unitName && costLine.quantity > 0 && (
                     <Typography
                         variant="caption"

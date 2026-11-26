@@ -1,6 +1,7 @@
 import { UseMutationResult } from 'react-query';
 import { patchRequest, postRequest } from 'Iaso/libs/Api';
 import { useSnackMutation } from 'Iaso/libs/apiHooks';
+import { BUDGET_QUERY_KEYS } from '../../../constants/queryKeys';
 import { InterventionPayload } from '../types';
 
 export const useSaveIntervention = (): UseMutationResult =>
@@ -12,5 +13,9 @@ export const useSaveIntervention = (): UseMutationResult =>
                       body,
                   )
                 : postRequest('/api/snt_malaria/interventions/', body),
-        invalidateQueryKey: ['interventionCategories'],
+        invalidateQueryKey: [
+            ...BUDGET_QUERY_KEYS,
+            'impact',
+            'interventionCategories',
+        ],
     });

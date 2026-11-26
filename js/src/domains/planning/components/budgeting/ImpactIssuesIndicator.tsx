@@ -4,15 +4,19 @@ import Box from '@mui/material/Box/Box';
 import Stack from '@mui/material/Stack/Stack';
 import Tooltip from '@mui/material/Tooltip/Tooltip';
 import Typography from '@mui/material/Typography/Typography';
-import { useSafeIntl } from 'bluesquare-components';
+import { IntlMessage, useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
+import {
+    formatYearRange,
+    formatYears,
+} from '../../../compareCustomize/utils/yearRange';
 import { MESSAGES } from '../../../messages';
 import {
     AffectedImpactIssue,
-    formatYearRange,
-    formatYears,
     getAffectedImpactIssuesInYear,
+    getCoveredYearRange,
 } from '../../libs/impact-issues';
+import { BudgetImpactIssue } from '../../types/budget';
 
 type Props = {
     affectedIssues: AffectedImpactIssue[];
@@ -26,72 +30,69 @@ const MAX_LISTED_DISTRICTS = 8;
 const styles = {
     cost: { display: 'inline-flex', alignItems: 'center', gap: 0.5 },
     icon: { fontSize: 16, color: 'warning.main' },
-    issueTitle: { fontWeight: 'medium' },
 } satisfies SxStyles;
 
-const ImpactIssueDetails: FC<{ affected: AffectedImpactIssue }> = ({
-    affected: { issue, years },
-}) => {
-    const { formatMessage } = useSafeIntl();
-    const formatDistricts = (districts: string[]) => {
-        const listed = districts.slice(0, MAX_LISTED_DISTRICTS).join(', ');
-        const hiddenCount = districts.length - MAX_LISTED_DISTRICTS;
-        return hiddenCount > 0
-            ? `${listed} ${formatMessage(MESSAGES.impactWarningMoreDistricts, { count: hiddenCount })}`
-            : listed;
-    };
-
-    let title: string;
-    let details: string | undefined;
+const getIssueMessage = (issue: BudgetImpactIssue): IntlMessage => {
     switch (issue.kind) {
         case 'no_impact_provider':
-            title = formatMessage(MESSAGES.noImpactProviderConfigured);
-            break;
+            return MESSAGES.impactIssueNoProvider;
         case 'impact_provider_error':
-            title = formatMessage(MESSAGES.impactWarningProviderError);
-            break;
+            return MESSAGES.impactIssueProviderError;
         case 'years_not_covered':
-            title = formatMessage(MESSAGES.impactWarningYearsNotCovered, {
-                years: formatYears(years),
-            });
-            details = issue.covered_years
-                ? formatMessage(MESSAGES.impactWarningCoveredYears, {
-                      years: formatYearRange(issue.covered_years),
-                  })
-                : formatMessage(MESSAGES.impactWarningNoImpactData);
-            break;
+            return getCoveredYearRange(issue)
+                ? MESSAGES.impactIssueYearsNotCovered
+                : MESSAGES.impactIssueNoImpactData;
         case 'org_units_not_found':
-            title = formatMessage(MESSAGES.orgUnitsNotFoundTitle, {
-                count: issue.org_units.length,
-            });
-            details = formatDistricts(
-                issue.org_units.map(orgUnit => orgUnit.org_unit_name),
-            );
-            break;
-        default:
-            title = formatMessage(
-                issue.kind === 'unmatched_intervention_mix'
-                    ? MESSAGES.impactWarningUnmatchedMix
-                    : MESSAGES.impactWarningWithoutImpactRef,
-                {
-                    interventions: issue.interventions
-                        .map(intervention => intervention.name)
-                        .join(' + '),
-                },
-            );
-            details = formatDistricts(
-                issue.org_units.map(orgUnit => orgUnit.org_unit_name),
-            );
+            return MESSAGES.impactIssueOrgUnitsNotFound;
+        case 'unmatched_intervention_mix':
+            return MESSAGES.impactIssueUnmatchedMix;
+        case 'intervention_without_impact_ref':
+            return MESSAGES.impactIssueWithoutImpactRef;
     }
+};
+
+const ImpactIssueDetails: FC<{ affected: AffectedImpactIssue }> = ({
+    affected,
+}) => {
+    const { formatMessage } = useSafeIntl();
+    const { issue, years, costItems } = affected;
+    const coveredRange =
+        issue.kind === 'years_not_covered'
+            ? getCoveredYearRange(issue)
+            : undefined;
+    const districts = 'org_units' in issue ? issue.org_units : [];
+    const hiddenDistrictCount = districts.length - MAX_LISTED_DISTRICTS;
+    const listsDistricts =
+        issue.kind === 'org_units_not_found' ||
+        issue.kind === 'unmatched_intervention_mix';
 
     return (
         <Box>
-            <Typography variant="body2" sx={styles.issueTitle}>
-                {title}
+            <Typography variant="body2">
+                {formatMessage(getIssueMessage(issue), {
+                    costItems: costItems.join(', '),
+                    itemCount: costItems.length,
+                    districtCount: districts.length,
+                    years: formatYears(years),
+                    coveredYears: coveredRange
+                        ? formatYearRange(coveredRange)
+                        : '',
+                    interventions:
+                        'interventions' in issue
+                            ? issue.interventions
+                                  .map(intervention => intervention.name)
+                                  .join(' + ')
+                            : '',
+                })}
             </Typography>
-            {details && (
+            {listsDistricts && (
                 <Typography variant="caption" component="div">
-                    {details}
+                    {districts
+                        .slice(0, MAX_LISTED_DISTRICTS)
+                        .map(orgUnit => orgUnit.org_unit_name)
+                        .join(', ')}
+                    {hiddenDistrictCount > 0 &&
+                        ` ${formatMessage(MESSAGES.impactIssueMoreDistricts, { count: hiddenDistrictCount })}`}
                 </Typography>
             )}
         </Box>

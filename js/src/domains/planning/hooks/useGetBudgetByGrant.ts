@@ -1,7 +1,6 @@
 import { UseQueryResult } from 'react-query';
 import { getRequest } from 'Iaso/libs/Api';
 import { useSnackQuery } from 'Iaso/libs/apiHooks';
-import { BUDGET_UNAVAILABLE_STATUS } from '../libs/budget-error';
 import { BudgetByGrantResponse } from '../types/budget';
 
 export const useGetBudgetByGrant = (
@@ -18,6 +17,5 @@ export const useGetBudgetByGrant = (
             retry: false,
             refetchOnWindowFocus: false,
         },
-        ignoreErrorCodes: [BUDGET_UNAVAILABLE_STATUS],
     });
 };

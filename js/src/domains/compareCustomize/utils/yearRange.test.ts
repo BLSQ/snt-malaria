@@ -10,6 +10,7 @@ const makeBudget = (years: number[]): BudgetCalculationResponse => ({
         interventions: [],
         org_units_costs: [],
     })),
+    impact_issues: [],
 });
 
 describe('filterBudgetToYears', () => {

@@ -282,22 +282,6 @@ msgstr "Impossible d'obtenir une URL de téléchargement pour « {filename} »."
 msgid "File '{filename}' is not valid JSON: {error}"
 msgstr "Le fichier « {filename} » n'est pas un JSON valide : {error}"
 
-#: plugins/snt_malaria/services/budget/budget_calculation.py
-msgid ""
-"The budget cannot be calculated because impact data is missing for some "
-"districts or years of this scenario."
-msgstr ""
-"Le budget ne peut pas être calculé car des données d'impact manquent pour "
-"certains districts ou certaines années de ce scénario."
-
-#: plugins/snt_malaria/services/budget/budget_calculation.py
-msgid ""
-"The budget cannot be calculated because no impact data provider is "
-"configured."
-msgstr ""
-"Le budget ne peut pas être calculé car aucun fournisseur de données "
-"d'impact n'est configuré."
-
 #: plugins/snt_malaria/services/openhexa_data_layers.py
 #, python-brace-format
 msgid "The source file has no '{column}' column."

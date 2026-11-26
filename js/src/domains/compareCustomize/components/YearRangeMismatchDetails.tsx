@@ -6,6 +6,7 @@ import { ColorDot } from '../../../components/ColorDot';
 import { WarningBlock } from '../../../components/WarningBlock';
 import { MESSAGES } from '../../messages';
 import { ScenarioYearRange } from '../types';
+import { formatYearRange } from '../utils/yearRange';
 
 const styles = {
     grid: {
@@ -38,11 +39,8 @@ export const YearRangeMismatchDetails: FC<Props> = ({
 }) => {
     const { formatMessage } = useSafeIntl();
 
-    const formatRange = (range?: [number, number]) => {
-        if (!range) return formatMessage(MESSAGES.yearRangeNone);
-        const [from, to] = range;
-        return from === to ? `${from}` : `${from}–${to}`;
-    };
+    const formatRange = (range?: [number, number]) =>
+        range ? formatYearRange(range) : formatMessage(MESSAGES.yearRangeNone);
 
     return (
         <WarningBlock sx={styles.grid}>

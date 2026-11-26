@@ -8,6 +8,8 @@ import { ProgressBar } from '../../../../components/LinearProgress';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
 import { formatCost } from '../../libs/cost-utils';
+import { AffectedImpactIssue } from '../../libs/impact-issues';
+import { ImpactIssuesIndicator } from './ImpactIssuesIndicator';
 
 const styles = {
     row: { backgroundColor: '#f0f0f0' },
@@ -22,6 +24,7 @@ export const BudgetTotalRow: FC<{
         totalCost: number;
         yearlyTotal: Record<number, number>;
         interventionTotals: { label: string; totalCost: number }[];
+        affectedImpactIssues: AffectedImpactIssue[];
     };
 }> = ({ yearRange, colors, totalCosts }) => {
     const { formatMessage } = useSafeIntl();
@@ -39,26 +42,35 @@ export const BudgetTotalRow: FC<{
             </TableCell>
             {yearRange.map(year => (
                 <TableCell key={`total_cost_year_${year}`} align="center">
+                    <ImpactIssuesIndicator
+                        affectedIssues={totalCosts.affectedImpactIssues}
+                        year={year}
+                    >
+                        <Typography
+                            variant="body1"
+                            component="span"
+                            sx={styles.emphasis}
+                        >
+                            {formatCost(
+                                totalCosts.yearlyTotal[year] || 0,
+                                currency,
+                            )}
+                        </Typography>
+                    </ImpactIssuesIndicator>
+                </TableCell>
+            ))}
+            <TableCell align="right">
+                <ImpactIssuesIndicator
+                    affectedIssues={totalCosts.affectedImpactIssues}
+                >
                     <Typography
                         variant="body1"
                         component="span"
                         sx={styles.emphasis}
                     >
-                        {formatCost(
-                            totalCosts.yearlyTotal[year] || 0,
-                            currency,
-                        )}
+                        {formatCost(totalCosts.totalCost, currency)}
                     </Typography>
-                </TableCell>
-            ))}
-            <TableCell align="right">
-                <Typography
-                    variant="body1"
-                    component="span"
-                    sx={styles.emphasis}
-                >
-                    {formatCost(totalCosts.totalCost, currency)}
-                </Typography>
+                </ImpactIssuesIndicator>
             </TableCell>
             <TableCell align="right">
                 <ProgressBar

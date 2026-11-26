@@ -24,3 +24,20 @@ export const filterBudgetToYears = (
             ({ year }) => year >= yearFrom && year <= yearTo,
         ),
     };
+
+export const formatYearRange = ([from, to]: [number, number]): string =>
+    from === to ? `${from}` : `${from}–${to}`;
+
+/** Consecutive years collapse into a range: 2025, 2026, 2027, 2030 gives "2025–2027, 2030". */
+export const formatYears = (years: number[]): string => {
+    const ranges: [number, number][] = [];
+    years.forEach(year => {
+        const last = ranges[ranges.length - 1];
+        if (last && year === last[1] + 1) {
+            last[1] = year;
+        } else {
+            ranges.push([year, year]);
+        }
+    });
+    return ranges.map(formatYearRange).join(', ');
+};

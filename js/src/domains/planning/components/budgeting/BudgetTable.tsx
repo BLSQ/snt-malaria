@@ -23,6 +23,11 @@ import {
     DEFAULT_BUFFER_MULTIPLIER,
 } from '../../libs/cost-utils';
 import {
+    AffectedImpactIssue,
+    getAffectedImpactIssues,
+    getImpactIssueYears,
+} from '../../libs/impact-issues';
+import {
     BudgetIntervention,
     BudgetInterventionCostLine,
 } from '../../types/budget';
@@ -44,7 +49,8 @@ const styles = {
 export const BudgetTable: FC = ({}) => {
     const [budgetRows, setBudgetRows] = useState<BudgetRowData[]>([]);
     const { formatMessage } = useSafeIntl();
-    const { interventionPlans, budgets } = usePlanningContext();
+    const { interventionPlans, budgets, budgetImpactIssues } =
+        usePlanningContext();
     const { data: costLines } = useGetCostBreakdownLines();
     const { data: budgetSettings } = useGetBudgetSettings();
     const defaultBufferMultiplier = Number(
@@ -54,10 +60,12 @@ export const BudgetTable: FC = ({}) => {
         totalCost: number;
         yearlyTotal: Record<number, number>;
         interventionTotals: { label: string; totalCost: number }[];
+        affectedImpactIssues: AffectedImpactIssue[];
     }>({
         totalCost: 0,
         yearlyTotal: {},
         interventionTotals: [],
+        affectedImpactIssues: [],
     });
 
     const { costBreakdownLineRecord, defaultCostRowDataByIntervention } =
@@ -90,6 +98,7 @@ export const BudgetTable: FC = ({}) => {
                         targetPopulation: null,
                         impactMetric: line.impact_metric,
                         impactAgeGroup: line.impact_age_group,
+                        affectedImpactIssues: [],
                         buffer:
                             line.buffer === null
                                 ? defaultBufferMultiplier
@@ -115,6 +124,11 @@ export const BudgetTable: FC = ({}) => {
                 return range;
             }, [] as number[]),
         [budgets],
+    );
+
+    const impactIssueYears = useMemo(
+        () => getImpactIssueYears(budgetImpactIssues, yearRange),
+        [budgetImpactIssues, yearRange],
     );
 
     const interventionCosts = useMemo(
@@ -157,6 +171,7 @@ export const BudgetTable: FC = ({}) => {
                 yearCosts: {} as Record<number, number>,
                 totalCost: 0,
                 costBreakdowns: preListedCostBreakdowns,
+                affectedImpactIssues: [] as AffectedImpactIssue[],
             };
         },
         [defaultCostRowDataByIntervention],
@@ -202,6 +217,7 @@ export const BudgetTable: FC = ({}) => {
                 targetPopulation: costLine.target_population,
                 impactMetric: costLine.impact_metric,
                 impactAgeGroup: costLine.impact_age_group,
+                affectedImpactIssues: [],
                 buffer: costLine.buffer ?? defaultBufferMultiplier,
             };
         },
@@ -214,7 +230,9 @@ export const BudgetTable: FC = ({}) => {
             totalCost: 0,
             yearlyTotal: {} as Record<number, number>,
             interventionTotals: [] as { label: string; totalCost: number }[],
+            affectedImpactIssues: [] as AffectedImpactIssue[],
         };
+        const costItemNamesWithIntervention = new Map<number, string>();
         interventionPlans.forEach(plan => {
             const yearlyInterventions =
                 interventionCosts[plan.intervention.id] || [];
@@ -250,6 +268,21 @@ export const BudgetTable: FC = ({}) => {
                 });
             });
 
+            row.costBreakdowns.forEach(line => {
+                line.affectedImpactIssues = getAffectedImpactIssues(
+                    impactIssueYears,
+                    new Map([[line.id, line.label]]),
+                );
+                costItemNamesWithIntervention.set(
+                    line.id,
+                    `${line.label} (${row.interventionLabel})`,
+                );
+            });
+            row.affectedImpactIssues = getAffectedImpactIssues(
+                impactIssueYears,
+                new Map(row.costBreakdowns.map(line => [line.id, line.label])),
+            );
+
             costs.interventionTotals.push({
                 label: row.interventionLabel,
                 totalCost: row.totalCost,
@@ -257,12 +290,17 @@ export const BudgetTable: FC = ({}) => {
 
             rows.push(row);
         });
+        costs.affectedImpactIssues = getAffectedImpactIssues(
+            impactIssueYears,
+            costItemNamesWithIntervention,
+        );
 
         setBudgetRows(rows);
         setTotalCosts(costs);
     }, [
         interventionPlans,
         interventionCosts,
+        impactIssueYears,
         setBudgetRows,
         defaultCostRowDataByIntervention,
         populateCostLine,
