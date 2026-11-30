@@ -23,8 +23,8 @@ class Command(BaseCommand):
             account = Account.objects.get(id=account_id)
             self.account = account
             self.stdout.write(f"Using account: {account.name} (ID: {account.id})")
-        except Account.DoesNotExist:
-            raise CommandError(f"Account with ID {account_id} not found.")
+        except Account.DoesNotExist as e:
+            raise CommandError(f"Account with ID {account_id} not found.") from e
         # sleep(10 * 60 * 60)
         if not account_id:
             self.stderr.write(self.style.ERROR("You must provide an account_id using --account_id"))
@@ -91,7 +91,7 @@ class Command(BaseCommand):
 
         if existing_metrics:
             for existing_metric in existing_metrics:
-                for code, metric_type in metric_types.items():
+                for metric_type in metric_types.values():
                     try:
                         MetricValue.objects.create(
                             metric_type=metric_type,

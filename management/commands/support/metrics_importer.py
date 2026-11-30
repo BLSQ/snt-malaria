@@ -70,7 +70,7 @@ class MetricsImporter:
             return metrics_count + popmetrics_count
 
         except Exception as e:
-            raise CommandError(f"Failed to import metrics: {e!s}")
+            raise CommandError(f"Failed to import metrics: {e!s}") from e
 
     def _validate_csv_files(self, metadata_file, dataset_file):
         # Validate metadata file

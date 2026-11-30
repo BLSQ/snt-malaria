@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from rest_framework import permissions
 
 from plugins.snt_malaria.models import Scenario
@@ -18,7 +20,10 @@ class ScenarioPermission(permissions.BasePermission):
             SNT_SCENARIO_FULL_WRITE_PERMISSION.full_name()
         )
 
-    def has_object_permission(self, request, view, obj: Scenario, extra_safe_methods=["POST"]):
+    def has_object_permission(self, request, view, obj: Scenario, extra_safe_methods: list[str] | None = None):
+        if extra_safe_methods is None:
+            extra_safe_methods = ["POST"]
+
         if (
             request.method in permissions.SAFE_METHODS or request.method in extra_safe_methods
         ):  # = GET for retrieve & POST for duplicate

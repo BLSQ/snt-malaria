@@ -98,7 +98,7 @@ class CompositeLayerViewSet(viewsets.ModelViewSet):
             except CompositeGraphIncompleteError:
                 metric_type = None
             except CompositeGraphError as error:
-                raise serializers.ValidationError({"graph": str(error)})
+                raise serializers.ValidationError({"graph": str(error)}) from error
 
         if metric_type is None:
             metric_type = create_composite_metric_type(
@@ -184,7 +184,7 @@ class CompositeLayerViewSet(viewsets.ModelViewSet):
             except CompositeGraphIncompleteError:
                 has_run = False
             except CompositeGraphError as error:
-                raise serializers.ValidationError({"graph": str(error)})
+                raise serializers.ValidationError({"graph": str(error)}) from error
 
         if not has_run:
             if metric_type is None:
@@ -245,6 +245,6 @@ class CompositeLayerViewSet(viewsets.ModelViewSet):
                 account, serializer.validated_data["graph"], self._intervention_org_unit_ids()
             )
         except CompositeGraphError as error:
-            raise serializers.ValidationError({"graph": str(error)})
+            raise serializers.ValidationError({"graph": str(error)}) from error
 
         return Response(result, status=status.HTTP_200_OK)

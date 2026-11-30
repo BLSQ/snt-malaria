@@ -35,11 +35,11 @@ class CostUnitTypeViewSet(viewsets.ModelViewSet):
         # so surface a clean 405 instead of an unhandled error.
         try:
             instance.delete()
-        except ProtectedError:
+        except ProtectedError as e:
             raise MethodNotAllowed(
                 self.request.method,
                 _("Cannot delete this cost unit because it is used by one or more cost lines."),
-            )
+            ) from e
 
     @staticmethod
     def _raise_for_integrity_error(error):

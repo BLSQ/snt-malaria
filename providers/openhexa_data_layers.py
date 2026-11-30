@@ -118,7 +118,9 @@ def _parse_jsonc(filename: str, content: bytes) -> dict:
     try:
         return loads_jsonc(content.decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as error:
-        raise ValidationError(_("File '{filename}' is not valid JSON: {error}").format(filename=filename, error=error))
+        raise ValidationError(
+            _("File '{filename}' is not valid JSON: {error}").format(filename=filename, error=error)
+        ) from error
 
 
 def fetch_dataset_json(
