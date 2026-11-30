@@ -72,5 +72,8 @@ class SNTPermissionSupport(models.Model):
         default_permissions = []
         permissions = [perm.model_permission() for perm in permissions.values()]
 
+    def __str__(self) -> str:
+        return f"SNTPermissionSupport {self.pk}"
+
 
 permission_models = [SNTPermissionSupport]

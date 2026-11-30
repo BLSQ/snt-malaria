@@ -185,6 +185,9 @@ class ScenarioRule(models.Model):
             )
         ]
 
+    def __str__(self) -> str:
+        return f"{self.scenario} - {self.name or f'Rule {self.priority}'}"
+
     def save(self, *args, **kwargs):
         self.clean_fields()  # forces validation checks when calling save() directly or indirectly (objects.create())
         super().save(*args, **kwargs)
@@ -405,6 +408,9 @@ class ScenarioRuleIntervention(models.Model):
     class Meta:
         app_label = "snt_malaria"
         unique_together = [["scenario_rule", "intervention"]]
+
+    def __str__(self) -> str:
+        return f"{self.scenario_rule} - {self.intervention}"
 
     def is_deployed_in(self, year: int) -> bool:
         return self.deployment_years is None or year in self.deployment_years

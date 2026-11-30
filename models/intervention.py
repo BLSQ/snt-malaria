@@ -7,6 +7,14 @@ from plugins.snt_malaria.models.scenario import Scenario, ScenarioRule
 
 
 class InterventionCategory(models.Model):
+    account = models.ForeignKey("iaso.Account", on_delete=models.CASCADE)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT)
+    name = models.CharField(max_length=255)
+    short_name = models.CharField(max_length=100, null=True, blank=True)
+    description = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
     class Meta:
         app_label = "snt_malaria"
         verbose_name_plural = "Intervention categories"
@@ -18,29 +26,11 @@ class InterventionCategory(models.Model):
             ),
         ]
 
-    account = models.ForeignKey("iaso.Account", on_delete=models.CASCADE)
-    created_by = models.ForeignKey(User, on_delete=models.PROTECT)
-    name = models.CharField(max_length=255)
-    short_name = models.CharField(max_length=100, null=True, blank=True)
-    description = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.name} {self.id}"
 
 
 class Intervention(models.Model):
-    class Meta:
-        app_label = "snt_malaria"
-        ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["intervention_category", "name"],
-                name="snt_malaria_intervention_category_name_uniq",
-            ),
-        ]
-
     intervention_category = models.ForeignKey(InterventionCategory, on_delete=models.PROTECT)
     created_by = models.ForeignKey(User, on_delete=models.PROTECT)
     name = models.CharField(max_length=255)
@@ -69,7 +59,17 @@ class Intervention(models.Model):
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name="intervention_updated_set"
     )
 
-    def __str__(self):
+    class Meta:
+        app_label = "snt_malaria"
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["intervention_category", "name"],
+                name="snt_malaria_intervention_category_name_uniq",
+            ),
+        ]
+
+    def __str__(self) -> str:
         return f"{self.name} {self.id}"
 
 
@@ -92,3 +92,6 @@ class InterventionAssignment(models.Model):
     class Meta:
         app_label = "snt_malaria"
         unique_together = [["scenario", "org_unit", "intervention"]]
+
+    def __str__(self) -> str:
+        return f"{self.scenario} - {self.org_unit} - {self.intervention}"

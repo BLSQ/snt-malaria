@@ -31,9 +31,6 @@ class InterventionCostBreakdownLine(models.Model):
         SUPPORTIVE = "Supportive", _("Supportive")
         OTHER = "Other", _("Other")
 
-    class Meta:
-        app_label = "snt_malaria"
-
     intervention = models.ForeignKey(Intervention, on_delete=models.CASCADE, related_name="cost_breakdown_lines")
     name = models.TextField(max_length=255, blank=False)
     category = models.CharField(
@@ -87,6 +84,12 @@ class InterventionCostBreakdownLine(models.Model):
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name="cost_breakdown_line_updated_set"
     )
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = "snt_malaria"
+
+    def __str__(self) -> str:
+        return f"{self.intervention} - {self.name}"
 
     @staticmethod
     def default_coverage(is_proportional):
