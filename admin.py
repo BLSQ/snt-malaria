@@ -166,7 +166,13 @@ class ImpactProviderConfigForm(forms.ModelForm):
 
     class Meta:
         model = ImpactProviderConfig
-        fields = "__all__"
+        fields = [
+            "account",
+            "provider_key",
+            "config",
+            "secret",
+            "cache_ttl_seconds",
+        ]
 
 
 @admin.register(ImpactProviderConfig)

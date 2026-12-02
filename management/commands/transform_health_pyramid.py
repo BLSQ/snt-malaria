@@ -16,6 +16,8 @@ Example usage:
         --output-file plugins/snt_malaria/NER_health_pyramid.gpkg
 """
 
+from __future__ import annotations
+
 import logging
 import sqlite3
 
@@ -127,7 +129,7 @@ class Command(BaseCommand):
                 self.write_iaso_format_gpkg(merged_gdf, output_path)
                 self.stdout.write(f"Successfully wrote GeoPackage: {output_path}")
             except Exception as e:
-                raise CommandError(f"Error writing GeoPackage: {e}")
+                raise CommandError(f"Error writing GeoPackage: {e}") from e
 
             # Add empty groups table for IASO compatibility
             self.add_empty_groups_table(output_path)
@@ -135,7 +137,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(f"Successfully created GeoPackage: {output_path}"))
 
         except Exception as e:
-            raise CommandError(f"Transformation failed: {e}")
+            raise CommandError(f"Transformation failed: {e}") from e
 
     def read_pyramid_file(self, pyramid_path: str) -> pd.DataFrame:
         """Read pyramid file (parquet or CSV) and return DataFrame."""
@@ -158,9 +160,9 @@ class Command(BaseCommand):
             self.stdout.write(f"\tColumns: {df.columns.tolist()}")
             return df
         except ImportError as e:
-            raise CommandError(f"Missing dependency: {e}")
+            raise CommandError(f"Missing dependency: {e}") from e
         except Exception as e:
-            raise CommandError(f"Error reading pyramid file: {e}")
+            raise CommandError(f"Error reading pyramid file: {e}") from e
 
     def read_geojson_file(self, geojson_path: str) -> gpd.GeoDataFrame:
         """Read GeoJSON file and return GeoDataFrame."""
@@ -171,9 +173,9 @@ class Command(BaseCommand):
             self.stdout.write(f"\tColumns: {gdf.columns.tolist()}")
             return gdf
         except Exception as e:
-            raise CommandError(f"Error reading GeoJSON file: {e}")
+            raise CommandError(f"Error reading GeoJSON file: {e}") from e
 
-    def filter_pyramid_levels(self, df: pd.DataFrame, levels: list[int] = [1, 2, 3]) -> pd.DataFrame:
+    def filter_pyramid_levels(self, df: pd.DataFrame, levels: list[int] | None = None) -> pd.DataFrame:
         """
         Filter the pyramid DataFrame to include only specified levels and get unique values.
 
@@ -184,6 +186,8 @@ class Command(BaseCommand):
         Returns:
             DataFrame with unique combinations for the specified levels
         """
+        if levels is None:
+            levels = [1, 2, 3]
         # Find level columns using the actual column naming pattern
         # Always include level 0 (country) if it exists
         all_levels = [0, *levels] if 0 not in levels else levels
@@ -408,4 +412,4 @@ class Command(BaseCommand):
                 else:
                     self.stdout.write("Groups table already exists, skipping creation")
         except Exception as e:
-            raise CommandError(f"Error creating groups table: {e}")
+            raise CommandError(f"Error creating groups table: {e}") from e

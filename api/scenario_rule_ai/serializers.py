@@ -69,7 +69,7 @@ class ScenarioRuleRestoreRequestSerializer(_AccountScopedScenarioSerializer):
             )
         except serializers.ValidationError as e:
             logger.warning("Scenario rule restore rejected a stale snapshot: %s", e)
-            raise serializers.ValidationError({"rules": [RULE_RESTORE_STALE_ERROR]})
+            raise serializers.ValidationError({"rules": [RULE_RESTORE_STALE_ERROR]}) from e
 
 
 class ScenarioRuleRestoreResponseSerializer(serializers.Serializer):

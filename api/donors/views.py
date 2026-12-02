@@ -22,5 +22,5 @@ class DonorViewSet(viewsets.ModelViewSet):
             serializer.save(account=self.request.user.iaso_profile.account)
         except IntegrityError as e:
             if "name_uniq" in str(e):
-                raise serializers.ValidationError({"name": _("A donor with this name already exists.")})
-            raise serializers.ValidationError(str(e))
+                raise serializers.ValidationError({"name": _("A donor with this name already exists.")}) from e
+            raise serializers.ValidationError(str(e)) from e

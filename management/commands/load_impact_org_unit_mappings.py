@@ -180,10 +180,10 @@ class Command(BaseCommand):
         try:
             with open(mapping_file_path) as f:
                 mapping_nodes = json.load(f)
-        except FileNotFoundError:
-            raise CommandError(f"Mapping file not found: {mapping_file_path}")
+        except FileNotFoundError as e:
+            raise CommandError(f"Mapping file not found: {mapping_file_path}") from e
         except json.JSONDecodeError as e:
-            raise CommandError(f"Invalid JSON in mapping file: {e}")
+            raise CommandError(f"Invalid JSON in mapping file: {e}") from e
 
         identifier = account_id if account_id else account_name
         try:
@@ -191,8 +191,8 @@ class Command(BaseCommand):
                 account = Account.objects.get(id=account_id)
             else:
                 account = Account.objects.get(name=account_name)
-        except Account.DoesNotExist:
-            raise CommandError(f"Account '{identifier}' does not exist.")
+        except Account.DoesNotExist as e:
+            raise CommandError(f"Account '{identifier}' does not exist.") from e
 
         try:
             counts = load_impact_org_unit_mappings(
@@ -202,7 +202,7 @@ class Command(BaseCommand):
                 logger=self.stdout.write,
             )
         except MappingLoadError as e:
-            raise CommandError(str(e))
+            raise CommandError(str(e)) from e
 
         if counts["created"] == 0 and counts["updated"] == 0 and counts["skipped"] == 0:
             self.stdout.write(self.style.WARNING("No org units to process."))

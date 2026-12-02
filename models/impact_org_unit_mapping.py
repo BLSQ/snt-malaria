@@ -2,9 +2,6 @@ from django.db import models
 
 
 class ImpactOrgUnitMapping(models.Model):
-    class Meta:
-        app_label = "snt_malaria"
-
     org_unit = models.OneToOneField(
         "iaso.OrgUnit",
         on_delete=models.CASCADE,
@@ -15,5 +12,8 @@ class ImpactOrgUnitMapping(models.Model):
         help_text="The reference string used to match this org unit in the external impact database.",
     )
 
-    def __str__(self):
+    class Meta:
+        app_label = "snt_malaria"
+
+    def __str__(self) -> str:
         return f"{self.org_unit} → {self.reference}"

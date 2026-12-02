@@ -57,11 +57,11 @@ class InterventionViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         try:
             serializer.save()
-        except ProtectedError:
+        except ProtectedError as e:
             raise MethodNotAllowed(
                 self.request.method,
                 _("Cannot delete this intervention because it is used by one or more scenario rules."),
-            )
+            ) from e
 
     @staticmethod
     def _raise_for_integrity_error(error):

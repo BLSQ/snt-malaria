@@ -49,8 +49,8 @@ class CostLineOverrideSerializer(serializers.Serializer):
     def validate_yearly_coverage(self, yearly_coverage):
         try:
             return {int(year): coverage for year, coverage in yearly_coverage.items()}
-        except ValueError:
-            raise serializers.ValidationError("Years must be integers.")
+        except ValueError as e:
+            raise serializers.ValidationError("Years must be integers.") from e
 
     def validate(self, attrs):
         if not attrs["cost_line"].is_proportional:

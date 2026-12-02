@@ -21,10 +21,6 @@ class CompositeLayer(models.Model):
         THRESHOLD = "threshold"
         ORDINAL = "ordinal"
 
-    class Meta:
-        app_label = "snt_malaria"
-        ordering = ["-updated_at"]
-
     account = models.ForeignKey("iaso.Account", on_delete=models.CASCADE, related_name="composite_layers")
     name = models.CharField(max_length=255)
     # Serialized Flume graph: { nodeId: { id, type, x, y, inputData, connections } }.
@@ -64,5 +60,9 @@ class CompositeLayer(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    def __str__(self):
+    class Meta:
+        app_label = "snt_malaria"
+        ordering = ["-updated_at"]
+
+    def __str__(self) -> str:
         return self.name

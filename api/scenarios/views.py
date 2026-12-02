@@ -83,10 +83,10 @@ class ScenarioViewSet(viewsets.ModelViewSet):
             scenario = serializer.save()
         except IntegrityError as e:
             if "duplicate" in str(e).lower() and "(account_id, name)" in str(e).lower():
-                raise serializers.ValidationError(_("Scenario with this name already exists."))
+                raise serializers.ValidationError(_("Scenario with this name already exists.")) from e
             if "snt_malaria_scenario_start_year_lte_end_year" in str(e).lower():
-                raise serializers.ValidationError(_("Start year should be lower or equal end year."))
-            raise serializers.ValidationError(str(e))
+                raise serializers.ValidationError(_("Start year should be lower or equal end year.")) from e
+            raise serializers.ValidationError(str(e)) from e
 
         if scenario.data_layer_years != previous_data_layer_years:
             self._refresh_rules_for_data_layer_years_change(scenario)
@@ -117,7 +117,7 @@ class ScenarioViewSet(viewsets.ModelViewSet):
             new_scenario = serializer.save(account=request.user.iaso_profile.account, created_by=request.user)
         except Exception as e:
             logger.exception("Error saving duplicated scenario")
-            raise ValidationError(f"Error saving scenario: {e}")
+            raise ValidationError(f"Error saving scenario: {e}") from e
 
         duplicate_rules(initial_scenario, new_scenario, request.user)
 

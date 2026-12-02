@@ -242,8 +242,8 @@ class CompositeGraphEvaluator:
         raw_id = self._get_control_value(node, "metricType", "metricTypeId")
         try:
             metric_type_id = int(raw_id)
-        except (TypeError, ValueError):
-            raise CompositeGraphIncompleteError("A data layer node has no selected layer.")
+        except (TypeError, ValueError) as e:
+            raise CompositeGraphIncompleteError("A data layer node has no selected layer.") from e
 
         pinned_year = self._get_pinned_year(node)
 
@@ -313,9 +313,9 @@ class CompositeGraphEvaluator:
                 try:
                     value = evaluator.eval(expression)
                 except InvalidExpression as error:
-                    raise CompositeGraphError(f"Invalid formula '{expression}': {error}")
+                    raise CompositeGraphError(f"Invalid formula '{expression}': {error}") from error
                 except (ZeroDivisionError, ValueError, TypeError) as error:
-                    raise CompositeGraphError(f"Error evaluating '{expression}': {error}")
+                    raise CompositeGraphError(f"Error evaluating '{expression}': {error}") from error
                 raw_by_year.setdefault(year, {})[org_unit_id] = value
 
         # A formula may take and produce strings (e.g. `"HIGH" if a > 100 else "LOW"`). If any
@@ -368,7 +368,7 @@ class CompositeGraphEvaluator:
         try:
             tree = ast.parse(expression, mode="eval")
         except SyntaxError as error:
-            raise CompositeGraphError(f"Invalid formula '{expression}': {error}")
+            raise CompositeGraphError(f"Invalid formula '{expression}': {error}") from error
         referenced = {
             child.id
             for child in ast.walk(tree)
@@ -392,8 +392,8 @@ class CompositeGraphEvaluator:
             for org_unit_id, value in by_ou.items():
                 try:
                     numeric = float(value)
-                except (TypeError, ValueError):
-                    raise CompositeGraphError("Reclassify can only be applied to a numeric input.")
+                except (TypeError, ValueError) as e:
+                    raise CompositeGraphError("Reclassify can only be applied to a numeric input.") from e
 
                 label = default_label
                 for op_fn, threshold, rule_label in rules:
@@ -423,8 +423,8 @@ class CompositeGraphEvaluator:
         raw_scale = self._get_control_value(node, "scale", "scale")
         try:
             scale = float(raw_scale if raw_scale not in (None, "") else 1)
-        except (TypeError, ValueError):
-            raise CompositeGraphError(f"A normalize node has an invalid scale '{raw_scale}'.")
+        except (TypeError, ValueError) as e:
+            raise CompositeGraphError(f"A normalize node has an invalid scale '{raw_scale}'.") from e
 
         normalize_type = self._get_control_value(node, "scale", "normalizeType") or "min-max"
         if normalize_type not in ("min-max", "percentile"):
@@ -438,8 +438,8 @@ class CompositeGraphEvaluator:
             for org_unit_id, value in by_ou.items():
                 try:
                     numeric[org_unit_id] = float(value)
-                except (TypeError, ValueError):
-                    raise CompositeGraphError("Normalize can only be applied to a numeric input.")
+                except (TypeError, ValueError) as e:
+                    raise CompositeGraphError("Normalize can only be applied to a numeric input.") from e
 
             if normalize_type == "percentile":
                 result[year] = self._percentile_rank(numeric, scale)
@@ -575,8 +575,8 @@ class CompositeGraphEvaluator:
             for org_unit_id in common_org_units:
                 try:
                     numbers = [float(per_port[port][org_unit_id]) for port in per_port]
-                except (TypeError, ValueError):
-                    raise CompositeGraphError("Combine can only be applied to numeric inputs.")
+                except (TypeError, ValueError) as e:
+                    raise CompositeGraphError("Combine can only be applied to numeric inputs.") from e
                 result.setdefault(year, {})[org_unit_id] = float(reducer(numbers))
         return result
 
@@ -645,8 +645,8 @@ class CompositeGraphEvaluator:
                 raise CompositeGraphIncompleteError(f"The reclassify rule for '{label}' is missing its value.")
             try:
                 threshold = float(threshold)
-            except (TypeError, ValueError):
-                raise CompositeGraphError(f"The reclassify value '{threshold}' is not a number.")
+            except (TypeError, ValueError) as e:
+                raise CompositeGraphError(f"The reclassify value '{threshold}' is not a number.") from e
             rules.append((CLASSIFY_OPERATORS[op], threshold, label))
 
         if not rules and not default_label:

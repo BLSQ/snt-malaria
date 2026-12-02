@@ -68,6 +68,6 @@ class SNTAccountSetupSerializer(captcha_serializers.CaptchaModelSerializer):
         try:
             validate_password(password=password, user=user)
         except django_exceptions.ValidationError as e:
-            raise serializers.ValidationError({"password": e.messages})
+            raise serializers.ValidationError({"password": e.messages}) from e
 
         return data

@@ -225,7 +225,7 @@ class ScenarioRuleWriteSerializerBase(serializers.ModelSerializer):
             try:
                 validate_intervention_overrides(attrs["intervention_overrides"], intervention_ids, scenario)
             except serializers.ValidationError as error:
-                raise serializers.ValidationError({"intervention_overrides": error.detail})
+                raise serializers.ValidationError({"intervention_overrides": error.detail}) from error
         return attrs
 
 

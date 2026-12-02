@@ -62,3 +62,6 @@ class AccountSettings(models.Model):
         related_name="+",
         help_text="Default population metric type used across the account.",
     )
+
+    def __str__(self) -> str:
+        return str(self.account)

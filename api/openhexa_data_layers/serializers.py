@@ -48,7 +48,7 @@ class ImportOpenHexaDataLayerSerializer(serializers.Serializer):
         try:
             metadata = fetch_dataset_json(*resolve_metadata_file(account))
         except DjangoValidationError as djangoError:
-            raise serializers.ValidationError({"code": djangoError.messages[0]})
+            raise serializers.ValidationError({"code": djangoError.messages[0]}) from djangoError
 
         definition = metadata.get(data["code"])
         if not isinstance(definition, dict):

@@ -4,67 +4,67 @@ from django.db import models
 class IDMAdminInfo(models.Model):
     """Geographic administrative units (LGAs) with population data in the IDM database."""
 
-    class Meta:
-        app_label = "snt_malaria"
-        managed = False
-        db_table = "admin_info"
-
     id = models.AutoField(primary_key=True)
     admin_2_name = models.CharField(max_length=255, null=True, blank=True)
     state = models.CharField(max_length=255, null=True, blank=True)
     population = models.IntegerField(null=True, blank=True)
     population_u5 = models.IntegerField(null=True, blank=True)
 
-    def __str__(self):
+    class Meta:
+        app_label = "snt_malaria"
+        managed = False
+        db_table = "admin_info"
+
+    def __str__(self) -> str:
         return f"{self.admin_2_name} ({self.state})"
 
 
 class IDMInterventionPackage(models.Model):
     """Available intervention types in the IDM database."""
 
-    class Meta:
-        app_label = "snt_malaria"
-        managed = False
-        db_table = "intervention_package"
-
     id = models.IntegerField(primary_key=True)
     option = models.CharField(max_length=255, null=True, blank=True)
     type = models.CharField(max_length=255, null=True, blank=True)
     description = models.CharField(max_length=255, null=True, blank=True)
 
-    def __str__(self):
+    class Meta:
+        app_label = "snt_malaria"
+        managed = False
+        db_table = "intervention_package"
+
+    def __str__(self) -> str:
         return f"{self.option} ({self.id})"
 
 
 class IDMCoverage(models.Model):
     """Coverage level options in the IDM database."""
 
-    class Meta:
-        app_label = "snt_malaria"
-        managed = False
-        db_table = "coverage"
-
     id = models.IntegerField(primary_key=True)
     option = models.CharField(max_length=255, null=True, blank=True)
     key = models.CharField(max_length=255, null=True, blank=True)
     description = models.CharField(max_length=255, null=True, blank=True)
 
-    def __str__(self):
+    class Meta:
+        app_label = "snt_malaria"
+        managed = False
+        db_table = "coverage"
+
+    def __str__(self) -> str:
         return f"{self.option} ({self.id})"
 
 
 class IDMAgeGroup(models.Model):
     """Age group demographics in the IDM database."""
 
+    id = models.IntegerField(primary_key=True)
+    option = models.CharField(max_length=255, null=True, blank=True)
+
     class Meta:
         app_label = "snt_malaria"
         managed = False
         db_table = "age_group"
 
-    id = models.IntegerField(primary_key=True)
-    option = models.CharField(max_length=255, null=True, blank=True)
-
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.option} ({self.id})"
 
 
@@ -74,11 +74,6 @@ class IDMModelOutput(models.Model):
     Each row represents simulation output for a specific admin unit, year,
     age group, and combination of interventions with their coverage levels.
     """
-
-    class Meta:
-        app_label = "snt_malaria"
-        managed = False
-        db_table = "model_output"
 
     id = models.AutoField(primary_key=True)
 
@@ -132,3 +127,11 @@ class IDMModelOutput(models.Model):
     prevalence = models.DecimalField(max_digits=20, decimal_places=10, null=True, blank=True)
     prevalence_lower = models.DecimalField(max_digits=20, decimal_places=10, null=True, blank=True)
     prevalence_higher = models.DecimalField(max_digits=20, decimal_places=10, null=True, blank=True)
+
+    class Meta:
+        app_label = "snt_malaria"
+        managed = False
+        db_table = "model_output"
+
+    def __str__(self) -> str:
+        return f"{self.admin_info_ref} - {self.year} - {self.age_group_ref}"

@@ -2,15 +2,6 @@ from django.db import models
 
 
 class SwissTPHImpactData(models.Model):
-    class Meta:
-        app_label = "snt_malaria"
-        managed = False
-        db_table = "impact_data"
-        indexes = [
-            models.Index(fields=["admin_1", "age_group", "year"], name="idx_impact_admin1_age_year"),
-            models.Index(fields=["admin_2", "age_group", "year"], name="idx_impact_admin2_age_year"),
-        ]
-
     impact_index = models.BigAutoField(primary_key=True, db_column="index")
 
     admin_1 = models.TextField(null=True, blank=True)
@@ -66,3 +57,15 @@ class SwissTPHImpactData(models.Model):
     cum_n_severe = models.FloatField(null=True, blank=True, db_column="cum_nSevere")
     cum_t_severe = models.FloatField(null=True, blank=True, db_column="cum_tSevere")
     cum_expected_direct_deaths = models.FloatField(null=True, blank=True, db_column="cum_expectedDirectDeaths")
+
+    class Meta:
+        app_label = "snt_malaria"
+        managed = False
+        db_table = "impact_data"
+        indexes = [
+            models.Index(fields=["admin_1", "age_group", "year"], name="idx_impact_admin1_age_year"),
+            models.Index(fields=["admin_2", "age_group", "year"], name="idx_impact_admin2_age_year"),
+        ]
+
+    def __str__(self) -> str:
+        return str(self.impact_index)

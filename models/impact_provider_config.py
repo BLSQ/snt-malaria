@@ -4,11 +4,6 @@ from iaso.utils.models.encrypted_text_field import EncryptedTextField
 
 
 class ImpactProviderConfig(models.Model):
-    class Meta:
-        app_label = "snt_malaria"
-        verbose_name = "Impact provider configuration"
-        verbose_name_plural = "Impact provider configurations"
-
     class ProviderKey(models.TextChoices):
         SWISSTPH = "swisstph", "SwissTPH"
         SWISSTPH_EMULATOR = "swisstph_emulator", "SwissTPH emulated"
@@ -46,5 +41,10 @@ class ImpactProviderConfig(models.Model):
         help_text="How long impact API responses are cached, in seconds. Default is 7 days (604800).",
     )
 
-    def __str__(self):
+    class Meta:
+        app_label = "snt_malaria"
+        verbose_name = "Impact provider configuration"
+        verbose_name_plural = "Impact provider configurations"
+
+    def __str__(self) -> str:
         return f"{self.account.name} - {self.get_provider_key_display()}"
