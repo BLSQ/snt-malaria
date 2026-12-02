@@ -83,6 +83,10 @@ const styles = {
     headerEnd: {
         ml: 'auto',
     },
+    mainMap: {
+        flex: '3 1 0',
+        minWidth: 0,
+    },
 } satisfies SxStyles;
 
 type DataLayersParams = {
@@ -445,10 +449,12 @@ const DataLayersPage: FC = () => {
 
     const mapColumn = (
         <Stack direction="row" gap={1} sx={{ height: '100%' }}>
-            <DataLayerMapWrapper
-                metricType={displayedMetricType}
-                orgUnits={orgUnits || []}
-            />
+            <Box sx={styles.mainMap}>
+                <DataLayerMapWrapper
+                    metricType={displayedMetricType}
+                    orgUnits={orgUnits || []}
+                />
+            </Box>
             <DataLayerComparisonContainer />
         </Stack>
     );

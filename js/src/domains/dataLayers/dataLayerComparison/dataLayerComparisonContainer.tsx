@@ -11,7 +11,8 @@ const styles = {
         overflow: 'auto',
         scrollbarWidth: 'none',
         '&::-webkit-scrollbar': { display: 'none' },
-        width: '50%',
+        flex: '2 1 0',
+        minWidth: 0,
     },
     items: {
         minHeight: 'calc(50% - .25rem)',
