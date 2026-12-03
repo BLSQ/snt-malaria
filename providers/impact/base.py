@@ -54,6 +54,14 @@ class ImpactMetricWithConfidenceInterval:
             upper=_add(self.upper, other.upper),
         )
 
+    def __mul__(self, factor: int | float) -> ImpactMetricWithConfidenceInterval:
+        """Component-wise multiplication by a scalar."""
+        return ImpactMetricWithConfidenceInterval(
+            value=self.value * factor if self.value is not None else None,
+            lower=self.lower * factor if self.lower is not None else None,
+            upper=self.upper * factor if self.upper is not None else None,
+        )
+
     def __truediv__(self, divisor: int | float) -> ImpactMetricWithConfidenceInterval:
         """Component-wise division by a scalar."""
         if divisor == 0:

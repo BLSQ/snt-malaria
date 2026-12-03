@@ -33,6 +33,7 @@ class OrgUnitImpactMetrics(ImpactMetrics):
 
     org_unit_id: int = 0
     org_unit_name: str = ""
+    population: Optional[float] = None
 
     @classmethod
     def from_impact_result(
@@ -43,6 +44,7 @@ class OrgUnitImpactMetrics(ImpactMetrics):
         return cls(
             org_unit_id=org_unit.id,
             org_unit_name=org_unit.name,
+            population=result.population,
             number_cases=result.number_cases,
             number_severe_cases=result.number_severe_cases,
             prevalence_rate=result.prevalence_rate,
@@ -102,25 +104,21 @@ class ScenarioImpactMetrics(ImpactMetrics):
 def _aggregate_metrics(metrics: list[ImpactMetrics]) -> ImpactMetrics:
     """Aggregate a list of ImpactMetrics.
 
-    Sums cases, uncomplicated cases, severe cases, and direct deaths. Averages prevalence.
+    Sums cases, uncomplicated cases, severe cases, and direct deaths. Averages prevalence, weighted by
+    population when every entry with a prevalence has one.
     """
     sum_cases = ImpactMetricWithConfidenceInterval()
     sum_uncomplicated = ImpactMetricWithConfidenceInterval()
     sum_severe = ImpactMetricWithConfidenceInterval()
     sum_deaths = ImpactMetricWithConfidenceInterval()
-    sum_prevalence = ImpactMetricWithConfidenceInterval()
-    prevalence_count = 0
 
     for m in metrics:
         sum_cases = sum_cases + m.number_cases
         sum_uncomplicated = sum_uncomplicated + m.number_uncomplicated_cases
         sum_severe = sum_severe + m.number_severe_cases
         sum_deaths = sum_deaths + m.direct_deaths
-        if m.prevalence_rate.value is not None:
-            sum_prevalence = sum_prevalence + m.prevalence_rate
-            prevalence_count += 1
 
-    avg_prevalence = sum_prevalence / prevalence_count if prevalence_count else ImpactMetricWithConfidenceInterval()
+    avg_prevalence = _average_prevalence([m for m in metrics if m.prevalence_rate.value is not None])
 
     return ImpactMetrics(
         number_cases=sum_cases,
@@ -129,6 +127,18 @@ def _aggregate_metrics(metrics: list[ImpactMetrics]) -> ImpactMetrics:
         direct_deaths=sum_deaths,
         number_uncomplicated_cases=sum_uncomplicated,
     )
+
+
+def _average_prevalence(metrics: list[ImpactMetrics]) -> ImpactMetricWithConfidenceInterval:
+    if not metrics:
+        return ImpactMetricWithConfidenceInterval()
+    weights = [getattr(m, "population", None) for m in metrics]
+    if not all(weights):
+        weights = [1.0] * len(metrics)
+    weighted_sum = ImpactMetricWithConfidenceInterval()
+    for m, weight in zip(metrics, weights):
+        weighted_sum = weighted_sum + m.prevalence_rate * weight
+    return weighted_sum / sum(weights)
 
 
 class ImpactService:
@@ -296,10 +306,12 @@ class ImpactService:
         results = []
         for ou_id, ou_metrics in per_org_unit.items():
             totals = _aggregate_metrics(ou_metrics)
+            populations = [m.population for m in ou_metrics]
             results.append(
                 OrgUnitImpactMetrics(
                     org_unit_id=ou_id,
                     org_unit_name=ou_metrics[0].org_unit_name,
+                    population=sum(populations) / len(populations) if all(populations) else None,
                     **{f.name: getattr(totals, f.name) for f in ImpactMetrics.__dataclass_fields__.values()},
                 )
             )
