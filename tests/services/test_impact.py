@@ -82,6 +82,32 @@ class AggregateMetricsTestCase(SNTMalariaTestCase):
         result = _aggregate_metrics(metrics)
         self.assertEqual(result.prevalence_rate.value, 0.05)
 
+    def test_weights_prevalence_rate_by_population(self):
+        metrics = [
+            OrgUnitImpactMetrics(org_unit_id=1, population=1000.0, prevalence_rate=_metric(0.04)),
+            OrgUnitImpactMetrics(org_unit_id=2, population=3000.0, prevalence_rate=_metric(0.08)),
+        ]
+        result = _aggregate_metrics(metrics)
+        self.assertAlmostEqual(result.prevalence_rate.value, 0.07)
+
+    def test_averages_prevalence_rate_plainly_when_a_population_is_missing(self):
+        metrics = [
+            OrgUnitImpactMetrics(org_unit_id=1, population=1000.0, prevalence_rate=_metric(0.04)),
+            OrgUnitImpactMetrics(org_unit_id=2, prevalence_rate=_metric(0.08)),
+        ]
+        result = _aggregate_metrics(metrics)
+        self.assertAlmostEqual(result.prevalence_rate.value, 0.06)
+
+    def test_weights_each_prevalence_band_only_by_entries_that_have_it(self):
+        metrics = [
+            OrgUnitImpactMetrics(org_unit_id=1, population=1000.0, prevalence_rate=_metric(0.04, 0.03, 0.05)),
+            OrgUnitImpactMetrics(org_unit_id=2, population=3000.0, prevalence_rate=_metric(0.08, upper=0.10)),
+        ]
+        result = _aggregate_metrics(metrics)
+        self.assertAlmostEqual(result.prevalence_rate.value, 0.07)
+        self.assertAlmostEqual(result.prevalence_rate.lower, 0.03)
+        self.assertAlmostEqual(result.prevalence_rate.upper, 0.0875)
+
     def test_empty_list_returns_default_metrics(self):
         result = _aggregate_metrics([])
         self.assertIsNone(result.number_cases.value)
@@ -240,10 +266,10 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
 
         # -- Top-level aggregation (3 districts x 2 years = 6 entries) --
         # cases: 600 + 630 = 1230, severe: 60 + 63 = 123, deaths: 12 + 15 = 27
-        # prevalence: avg(0.04,0.06,0.08,0.05,0.07,0.09) = 0.065
+        # prevalence weighted by population: (40+120+240+55+147+279) / (1000+2000+3000+1100+2100+3100)
         self.assertEqual(result.number_cases.value, 1230.0)
         self.assertEqual(result.number_severe_cases.value, 123.0)
-        self.assertAlmostEqual(result.prevalence_rate.value, 0.065)
+        self.assertAlmostEqual(result.prevalence_rate.value, 881 / 12300)
         self.assertEqual(result.direct_deaths.value, 27.0)
 
         # -- by_year breakdown --
@@ -253,7 +279,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         self.assertEqual(year_2025.year, 2025)
         self.assertEqual(year_2025.number_cases.value, 600.0)
         self.assertEqual(year_2025.number_severe_cases.value, 60.0)
-        self.assertAlmostEqual(year_2025.prevalence_rate.value, 0.06)
+        self.assertAlmostEqual(year_2025.prevalence_rate.value, (40 + 120 + 240) / 6000)
         self.assertEqual(year_2025.direct_deaths.value, 12.0)
 
         self.assertEqual(len(year_2025.org_units), 3)
@@ -266,7 +292,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         self.assertEqual(year_2026.year, 2026)
         self.assertEqual(year_2026.number_cases.value, 630.0)
         self.assertEqual(year_2026.number_severe_cases.value, 63.0)
-        self.assertAlmostEqual(year_2026.prevalence_rate.value, 0.07)
+        self.assertAlmostEqual(year_2026.prevalence_rate.value, (55 + 147 + 279) / 6300)
         self.assertEqual(year_2026.direct_deaths.value, 15.0)
 
         self.assertEqual(len(year_2026.org_units), 3)
@@ -279,22 +305,22 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         self.assertEqual(len(result.org_units), 3)
         agg = {ou.org_unit_id: ou for ou in result.org_units}
 
-        # District 1: cases 100+110=210, prevalence avg(0.04,0.05)=0.045
+        # District 1: cases 100+110=210, prevalence (0.04*1000 + 0.05*1100) / 2100
         self.assertEqual(agg[self.district1.id].number_cases.value, 210.0)
         self.assertEqual(agg[self.district1.id].number_severe_cases.value, 21.0)
-        self.assertAlmostEqual(agg[self.district1.id].prevalence_rate.value, 0.045)
+        self.assertAlmostEqual(agg[self.district1.id].prevalence_rate.value, 95 / 2100)
         self.assertEqual(agg[self.district1.id].direct_deaths.value, 5.0)
 
-        # District 2: cases 200+210=410, prevalence avg(0.06,0.07)=0.065
+        # District 2: cases 200+210=410, prevalence (0.06*2000 + 0.07*2100) / 4100
         self.assertEqual(agg[self.district2.id].number_cases.value, 410.0)
         self.assertEqual(agg[self.district2.id].number_severe_cases.value, 41.0)
-        self.assertAlmostEqual(agg[self.district2.id].prevalence_rate.value, 0.065)
+        self.assertAlmostEqual(agg[self.district2.id].prevalence_rate.value, 267 / 4100)
         self.assertEqual(agg[self.district2.id].direct_deaths.value, 9.0)
 
-        # District 3: cases 300+310=610, prevalence avg(0.08,0.09)=0.085
+        # District 3: cases 300+310=610, prevalence (0.08*3000 + 0.09*3100) / 6100
         self.assertEqual(agg[self.district3.id].number_cases.value, 610.0)
         self.assertEqual(agg[self.district3.id].number_severe_cases.value, 61.0)
-        self.assertAlmostEqual(agg[self.district3.id].prevalence_rate.value, 0.085)
+        self.assertAlmostEqual(agg[self.district3.id].prevalence_rate.value, 519 / 6100)
         self.assertEqual(agg[self.district3.id].direct_deaths.value, 13.0)
 
         # -- warnings should be empty in the happy path --
@@ -362,7 +388,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         )
         self.assertEqual(result.number_cases.value, 820.0)
         self.assertEqual(result.by_year[0].number_cases.value, 400.0)
-        self.assertAlmostEqual(result.by_year[0].prevalence_rate.value, 0.06)
+        self.assertAlmostEqual(result.by_year[0].prevalence_rate.value, (40 + 240) / 4000)
         self.assertEqual(
             {ou.org_unit_id for ou in result.org_units},
             {self.district1.id, self.district3.id},
