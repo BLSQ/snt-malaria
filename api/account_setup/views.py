@@ -55,6 +55,7 @@ class SNTAccountSetupViewSet(viewsets.ModelViewSet):
         import_gpkg = ImportGPKG.objects.create(
             file=account_setup.gpkg_file,
             data_source=account_setup.account.default_version.data_source,
+            account=account_setup.account,
             version_number=1,
             description=data["country"],
             default_valid=True,
