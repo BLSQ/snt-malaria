@@ -1,17 +1,15 @@
 import logging
 
-from collections import defaultdict
-
 import pandas as pd
 
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
-from iaso.utils.colors import COLOR_CHOICES, DISPERSED_COLOR_ORDER
 from plugins.snt_malaria.models.intervention import Intervention, InterventionAssignment
 from plugins.snt_malaria.models.scenario import Scenario, ScenarioRule, ScenarioRuleIntervention
 from plugins.snt_malaria.models.scenario_rule_cost_override import OVERRIDE_VALUE_FIELDS, ScenarioRuleCostOverride
+from plugins.snt_malaria.services.scenario_rules import create_footprint_rules, group_interventions_by_footprint
 
 
 logger = logging.getLogger(__name__)
@@ -80,40 +78,18 @@ def get_assignments_from_row(user, scenario, row, interventions):
     return assignments
 
 
-def _get_dispersed_color(index: int) -> str:
-    """Return a color from COLOR_CHOICES using the dispersed ordering for visual distinctness."""
-    palette_index = DISPERSED_COLOR_ORDER[index % len(DISPERSED_COLOR_ORDER)]
-    return COLOR_CHOICES[palette_index][0]
-
-
 def _build_intervention_groups(
     assignment_df: pd.DataFrame,
     interventions_qs,
 ) -> list[dict]:
-    """
-    Group interventions by their footprint, i.e. the exact set of org units they are deployed in.
-
-    Returns a list of dicts, largest footprint first:
-        {
-            "intervention_ids": frozenset of intervention ids,
-            "org_unit_ids": list of org unit ids,
-        }
-    """
-    footprint_interventions: dict[frozenset[int], set[int]] = defaultdict(set)
+    org_unit_ids_by_intervention = {}
     for intervention in interventions_qs:
         col_name = get_intervention_column(intervention["name"], intervention["code"])
         if col_name not in assignment_df.columns:
             continue
         org_unit_ids = assignment_df.loc[assignment_df[col_name] == 1, "org_unit_id"]
-        footprint = frozenset(int(org_unit_id) for org_unit_id in org_unit_ids)
-        if footprint:
-            footprint_interventions[footprint].add(intervention["id"])
-
-    groups = [
-        {"intervention_ids": frozenset(intervention_ids), "org_unit_ids": sorted(footprint)}
-        for footprint, intervention_ids in footprint_interventions.items()
-    ]
-    return sorted(groups, key=lambda group: (-len(group["org_unit_ids"]), min(group["intervention_ids"])))
+        org_unit_ids_by_intervention[intervention["id"]] = [int(org_unit_id) for org_unit_id in org_unit_ids]
+    return group_interventions_by_footprint(org_unit_ids_by_intervention)
 
 
 def create_rules_from_import(
@@ -122,44 +98,8 @@ def create_rules_from_import(
     interventions_qs,
     user: User,
 ) -> list[ScenarioRule]:
-    """Create ScenarioRules from a CSV import's assignment DataFrame.
-
-    Creates one inclusion-only rule per distinct intervention footprint, so each intervention appears in
-    exactly one rule. Broader footprints get lower priorities.
-    """
-    groups = _build_intervention_groups(assignment_df, interventions_qs)
-    if not groups:
-        return []
-
-    rules = []
-    groups_for_rules = []
-
-    for idx, group in enumerate(groups):
-        color = _get_dispersed_color(idx)
-        rule = ScenarioRule(
-            scenario=scenario,
-            priority=idx + 1,
-            color=color,
-            matching_criteria=None,
-            org_units_matched=[],
-            org_units_excluded=[],
-            org_units_included=group["org_unit_ids"],
-            org_units_scope=[],
-            created_by=user,
-        )
-
-        rules.append(rule)
-        groups_for_rules.append(group)
-
-    for rule in rules:
-        rule.org_units_matched = ScenarioRule.resolve_matched_org_units(scenario.account, rule.matching_criteria)
-
-    ScenarioRule.objects.bulk_create(rules)
-
-    for rule, group in zip(rules, groups_for_rules):
-        rule.interventions.set(group["intervention_ids"])
-
-    return rules
+    """Create ScenarioRules from a CSV import's assignment DataFrame, one per intervention footprint."""
+    return create_footprint_rules(scenario, _build_intervention_groups(assignment_df, interventions_qs), user)
 
 
 def duplicate_rules(scenario_from: Scenario, scenario_to: Scenario, user: User):

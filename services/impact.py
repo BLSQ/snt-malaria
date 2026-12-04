@@ -90,15 +90,21 @@ class UnmatchedInterventionMix:
 
 
 @dataclass
-class ScenarioImpactMetrics(ImpactMetrics):
-    """Top-level impact result for a scenario, with breakdowns by year and org unit."""
+class ImpactBreakdown(ImpactMetrics):
+    """Impact of an org unit to interventions mapping, with breakdowns by year and org unit."""
 
-    scenario_id: int = 0
     by_year: list[YearImpactMetrics] = field(default_factory=list)
     org_units: list[OrgUnitImpactMetrics] = field(default_factory=list)
     org_units_not_found: list[OrgUnitRef] = field(default_factory=list)
     unmatched_intervention_mixes: list[UnmatchedInterventionMix] = field(default_factory=list)
     interventions_without_impact_ref: list[InterventionWithoutImpactRef] = field(default_factory=list)
+
+
+@dataclass
+class ScenarioImpactMetrics(ImpactBreakdown):
+    """Top-level impact result for a scenario, with breakdowns by year and org unit."""
+
+    scenario_id: int = 0
 
 
 def _aggregate_metrics(metrics: list[ImpactMetrics]) -> ImpactMetrics:
@@ -150,6 +156,7 @@ class ImpactService:
 
     def __init__(self, provider: ImpactProvider):
         self._provider = provider
+        self._is_known_by_ref: dict[str, bool] = {}
 
     def get_scenario_impact(
         self,
@@ -160,14 +167,24 @@ class ImpactService:
         org_unit_ids: Optional[list[int]] = None,
     ) -> ScenarioImpactMetrics:
         """Return the impact result for a scenario, restricted to `org_unit_ids` when given."""
-        org_unit_interventions = self._get_org_unit_interventions(scenario, org_unit_ids)
+        breakdown = self.get_impact(
+            self._get_org_unit_interventions(scenario, org_unit_ids), age_group, year_from, year_to
+        )
+        return ScenarioImpactMetrics(scenario_id=scenario.id, **vars(breakdown))
+
+    def get_impact(
+        self,
+        org_unit_interventions: dict[OrgUnit, list[Intervention]],
+        age_group: str,
+        year_from: Optional[str] = None,
+        year_to: Optional[str] = None,
+    ) -> ImpactBreakdown:
+        """Return the impact of deploying each org unit's interventions, whether or not they belong to a scenario."""
         matchable_interventions, interventions_without_impact_ref = self._split_by_impact_ref(org_unit_interventions)
         year_data, org_units_not_found, unmatched_mixes = self._collect_metrics(
             matchable_interventions, age_group, year_from, year_to
         )
-        return self._build_response(
-            scenario, year_data, org_units_not_found, unmatched_mixes, interventions_without_impact_ref
-        )
+        return self._build_response(year_data, org_units_not_found, unmatched_mixes, interventions_without_impact_ref)
 
     @staticmethod
     def _get_org_unit_interventions(
@@ -186,6 +203,14 @@ class ImpactService:
             result[assignment.org_unit].append(assignment.intervention)
         return dict(result)
 
+    def has_usable_impact_ref(self, intervention: Intervention) -> bool:
+        impact_ref = (intervention.impact_ref or "").strip()
+        if not impact_ref:
+            return False
+        if impact_ref not in self._is_known_by_ref:
+            self._is_known_by_ref[impact_ref] = self._provider.is_known_impact_ref(impact_ref)
+        return self._is_known_by_ref[impact_ref]
+
     def _split_by_impact_ref(
         self,
         org_unit_interventions: dict[OrgUnit, list[Intervention]],
@@ -195,22 +220,12 @@ class ImpactService:
         Org units keep their entry even when none of their interventions can be matched, so they are
         still looked up with an empty intervention mix.
         """
-        is_known_by_ref: dict[str, bool] = {}
-
-        def has_usable_impact_ref(intervention: Intervention) -> bool:
-            impact_ref = (intervention.impact_ref or "").strip()
-            if not impact_ref:
-                return False
-            if impact_ref not in is_known_by_ref:
-                is_known_by_ref[impact_ref] = self._provider.is_known_impact_ref(impact_ref)
-            return is_known_by_ref[impact_ref]
-
         matchable: dict[OrgUnit, list[Intervention]] = {}
         left_out: dict[int, InterventionWithoutImpactRef] = {}
         for org_unit, interventions in org_unit_interventions.items():
             matchable[org_unit] = []
             for intervention in interventions:
-                if has_usable_impact_ref(intervention):
+                if self.has_usable_impact_ref(intervention):
                     matchable[org_unit].append(intervention)
                     continue
                 entry = left_out.setdefault(
@@ -337,12 +352,11 @@ class ImpactService:
 
     def _build_response(
         self,
-        scenario: Scenario,
         year_data: dict[int, list[OrgUnitImpactMetrics]],
         org_units_not_found: list[OrgUnitRef],
         unmatched_mixes: list[UnmatchedInterventionMix],
         interventions_without_impact_ref: list[InterventionWithoutImpactRef],
-    ) -> ScenarioImpactMetrics:
+    ) -> ImpactBreakdown:
         by_year = []
         all_metrics: list[OrgUnitImpactMetrics] = []
 
@@ -362,8 +376,7 @@ class ImpactService:
             all_metrics.extend(metrics)
 
         overall = _aggregate_metrics(all_metrics) if all_metrics else ImpactMetrics()
-        return ScenarioImpactMetrics(
-            scenario_id=scenario.id,
+        return ImpactBreakdown(
             by_year=by_year,
             org_units=self._aggregate_org_units(year_data),
             org_units_not_found=self._deduplicate_org_units(org_units_not_found),

@@ -260,6 +260,10 @@ export const MESSAGES = defineMessages({
         defaultMessage: 'Cancel',
         id: 'iaso.label.cancel',
     },
+    close: {
+        defaultMessage: 'Close',
+        id: 'iaso.label.close',
+    },
     changeTo: {
         id: 'iaso.snt_malaria.label.changeTo',
         defaultMessage: 'Change to...',
@@ -354,6 +358,10 @@ export const MESSAGES = defineMessages({
     create: {
         defaultMessage: 'Create',
         id: 'iaso.label.create',
+    },
+    createByBudget: {
+        id: 'iaso.snt_malaria.scenario.createByBudget',
+        defaultMessage: 'Create by budget',
     },
     createScenario: {
         id: 'iaso.snt_malaria.scenario.createScenario',
@@ -686,6 +694,10 @@ export const MESSAGES = defineMessages({
         defaultMessage: 'Year must be at most {year}',
     },
 
+    metricToReduce: {
+        id: 'iaso.snt_malaria.scenario.metricToReduce',
+        defaultMessage: 'Metric to reduce',
+    },
     minYear: {
         id: 'iaso.snt_malaria.scenario.errors.minYear',
         defaultMessage: 'Year must be at least {year}',
@@ -1030,6 +1042,139 @@ export const MESSAGES = defineMessages({
         defaultMessage:
             'These districts are skipped in the impact results. Districts are matched to the impact database by name.',
     },
+    optimizeForBudgetError: {
+        id: 'iaso.snt_malaria.scenario.optimizeForBudgetError',
+        defaultMessage: 'Error optimizing for budget',
+    },
+    optimizeForBudgetHelp: {
+        id: 'iaso.snt_malaria.scenario.optimizeForBudgetHelp',
+        defaultMessage: 'Prefilled with the sum of all grant amounts.',
+    },
+    optimizeForBudgetSuccess: {
+        id: 'iaso.snt_malaria.scenario.optimizeForBudgetSuccess',
+        defaultMessage: 'Optimized scenario created',
+    },
+    optimizerAddCondition: {
+        id: 'iaso.snt_malaria.scenario.optimizerAddCondition',
+        defaultMessage: 'Add condition',
+    },
+    optimizerAddPriorityLayer: {
+        id: 'iaso.snt_malaria.scenario.optimizerAddPriorityLayer',
+        defaultMessage: 'Add priority layer',
+    },
+    optimizerCategoryUsage: {
+        id: 'iaso.snt_malaria.scenario.optimizerCategoryUsage',
+        defaultMessage: '{used} of {total} in use',
+    },
+    optimizerDescription: {
+        id: 'iaso.snt_malaria.scenario.optimizerDescription',
+        defaultMessage:
+            'The optimizer picks the intervention mix for each district that reduces the metric most within the budget. The result is a draft scenario you can edit.',
+    },
+    optimizerEligibleEverywhere: {
+        id: 'iaso.snt_malaria.scenario.optimizerEligibleEverywhere',
+        defaultMessage: 'Everywhere',
+    },
+    optimizerHighestFirst: {
+        id: 'iaso.snt_malaria.scenario.optimizerHighestFirst',
+        defaultMessage: 'Highest first',
+    },
+    optimizerInterventionsHelp: {
+        id: 'iaso.snt_malaria.scenario.optimizerInterventionsHelp',
+        defaultMessage:
+            '{always} is deployed wherever eligible, before anything else. {optimize} lets the optimizer decide. {never} leaves it out.',
+    },
+    optimizerInterventionsConditionsHelp: {
+        id: 'iaso.snt_malaria.scenario.optimizerInterventionsConditionsHelp',
+        defaultMessage:
+            'Conditions limit where an intervention may go. For optimized interventions, a priority layer sets the order.',
+    },
+    optimizerLowestFirst: {
+        id: 'iaso.snt_malaria.scenario.optimizerLowestFirst',
+        defaultMessage: 'Lowest first',
+    },
+    optimizerRoleAlways: {
+        id: 'iaso.snt_malaria.scenario.optimizerRoleAlways',
+        defaultMessage: 'Always',
+    },
+    optimizerRoleNever: {
+        id: 'iaso.snt_malaria.scenario.optimizerRoleNever',
+        defaultMessage: 'Never',
+    },
+    optimizerRoleOptimize: {
+        id: 'iaso.snt_malaria.scenario.optimizerRoleOptimize',
+        defaultMessage: 'Optimize',
+    },
+    optimizerValueFirst: {
+        id: 'iaso.snt_malaria.scenario.optimizerValueFirst',
+        defaultMessage: '{value} first',
+    },
+    optimizerEligibleWhere: {
+        id: 'iaso.snt_malaria.scenario.optimizerEligibleWhere',
+        defaultMessage: 'Eligible where',
+    },
+    optimizerEligibleWhereHint: {
+        id: 'iaso.snt_malaria.scenario.optimizerEligibleWhereHint',
+        defaultMessage: 'A district must meet every condition.',
+    },
+    optimizerEnvelopesHelp: {
+        id: 'iaso.snt_malaria.scenario.optimizerEnvelopesHelp',
+        defaultMessage:
+            'Each grant only pays for the interventions it is earmarked for.',
+    },
+    optimizerFooterSummary: {
+        id: 'iaso.snt_malaria.scenario.optimizerFooterSummary',
+        defaultMessage:
+            '{always} always · {optimize} to optimize · {never} left out',
+    },
+    optimizerGoal: {
+        id: 'iaso.snt_malaria.scenario.optimizerGoal',
+        defaultMessage: 'Goal',
+    },
+    optimizerHideConditions: {
+        id: 'iaso.snt_malaria.scenario.optimizerHideConditions',
+        defaultMessage: 'Hide conditions and priority for {intervention}',
+    },
+    optimizerLeftOut: {
+        id: 'iaso.snt_malaria.scenario.optimizerLeftOut',
+        defaultMessage: 'Left out',
+    },
+    optimizerNoConditionsHint: {
+        id: 'iaso.snt_malaria.scenario.optimizerNoConditionsHint',
+        defaultMessage: 'No conditions: every district is eligible.',
+    },
+    optimizerNoPriorityHint: {
+        id: 'iaso.snt_malaria.scenario.optimizerNoPriorityHint',
+        defaultMessage: 'No priority: the optimizer only follows impact.',
+    },
+    optimizerOrder: {
+        id: 'iaso.snt_malaria.scenario.optimizerOrder',
+        defaultMessage: 'Order',
+    },
+    optimizerPriority: {
+        id: 'iaso.snt_malaria.scenario.optimizerPriority',
+        defaultMessage: 'Priority',
+    },
+    optimizerPriorityBy: {
+        id: 'iaso.snt_malaria.scenario.optimizerPriorityBy',
+        defaultMessage: 'priority by {layer}',
+    },
+    optimizerPriorityHint: {
+        id: 'iaso.snt_malaria.scenario.optimizerPriorityHint',
+        defaultMessage: 'Higher tiers are funded before lower ones.',
+    },
+    optimizerReset: {
+        id: 'iaso.snt_malaria.scenario.optimizerReset',
+        defaultMessage: 'Reset',
+    },
+    optimizerShowConditions: {
+        id: 'iaso.snt_malaria.scenario.optimizerShowConditions',
+        defaultMessage: 'Show conditions and priority for {intervention}',
+    },
+    optimizingForBudget: {
+        id: 'iaso.snt_malaria.scenario.optimizingForBudget',
+        defaultMessage: 'Optimizing...',
+    },
     operator: {
         id: 'iaso.snt_malaria.scenarioRule.operator',
         defaultMessage: 'Operator',
@@ -1067,6 +1212,10 @@ export const MESSAGES = defineMessages({
     resolveConflictTitle: {
         id: 'iaso.snt_malaria.label.resolveConflictTile',
         defaultMessage: 'Resolve Conflicts',
+    },
+    respectGrantEnvelopes: {
+        id: 'iaso.snt_malaria.scenario.respectGrantEnvelopes',
+        defaultMessage: 'Respect grant envelopes',
     },
     retry: {
         id: 'iaso.snt_malaria.label.retry',
@@ -1449,6 +1598,10 @@ export const MESSAGES = defineMessages({
     total: {
         id: 'iaso.snt_malaria.budgeting.total',
         defaultMessage: 'Total costs',
+    },
+    totalBudget: {
+        id: 'iaso.snt_malaria.scenario.totalBudget',
+        defaultMessage: 'Total budget',
     },
     unit: {
         id: 'iaso.snt_malaria.settings.intervention.unit',

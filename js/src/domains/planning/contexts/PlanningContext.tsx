@@ -55,7 +55,8 @@ type PlanningContextType = {
     selectOverride: (interventionId: number) => void;
     mapMetricTypeId: number | undefined;
     setMapMetricTypeId: (metricTypeId: number | undefined) => void;
-    showMetricOnMap: (metricTypeId: number) => void;
+    /** Undefined outside the planning page, where there is no map to show a layer on. */
+    showMetricOnMap?: (metricTypeId: number) => void;
     overridesTabContainer: HTMLElement | null;
     setOverridesTabContainer: (element: HTMLElement | null) => void;
     // Comparison tab's slot selection, kept here (rather than local to the
@@ -98,7 +99,7 @@ const PlanningContext = createContext<PlanningContextType>({
     selectOverride: () => {},
     mapMetricTypeId: undefined,
     setMapMetricTypeId: () => {},
-    showMetricOnMap: () => {},
+    showMetricOnMap: undefined,
     overridesTabContainer: null,
     setOverridesTabContainer: () => {},
     comparisonCurrentYear: undefined,

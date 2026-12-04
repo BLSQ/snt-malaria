@@ -10,7 +10,7 @@ import { MetricTypeCategory } from '../../../../dataLayers/types/metrics';
 import { MESSAGES } from '../../../../messages';
 import { defaultMatchingCriteria } from '../../../hooks/useScenarioRuleFormState';
 import { MetricTypeCriterion } from '../../../types/scenarioRule';
-import { AddItemButton } from './AddItemButton';
+import { AddItemButton, AddItemOption } from './AddItemButton';
 import { EQUAL_OPERATOR } from './CriterionOperatorSelect';
 import { MatchingCriterionForm } from './MatchingCriterionForm';
 
@@ -51,6 +51,21 @@ const ordinalMatchingCriteria: MetricTypeCriterion = {
     operator: EQUAL_OPERATOR,
 };
 
+export const getMetricTypeOptions = (
+    metricTypeCategories: MetricTypeCategory[],
+    excludedIds: Set<number | undefined>,
+): AddItemOption[] =>
+    metricTypeCategories.flatMap(mtc =>
+        mtc.items
+            .filter(mt => mt.is_complete !== false && !excludedIds.has(mt.id))
+            .map(mt => ({
+                value: mt.id,
+                label: mt.name,
+                groupKey: mtc.name,
+                groupLabel: mtc.name,
+            })),
+    );
+
 export const MatchingCriteriaForm: FC<Props> = ({
     matchingCriteria,
     onAdd,
@@ -73,22 +88,7 @@ export const MatchingCriteriaForm: FC<Props> = ({
     );
 
     const metricTypeOptions = useMemo(
-        () =>
-            metricTypeCategories.flatMap(
-                mtc =>
-                    mtc.items
-                        .filter(
-                            mt =>
-                                mt.is_complete !== false &&
-                                !usedMetricTypeIds.has(mt.id),
-                        )
-                        .map(mt => ({
-                            value: mt.id,
-                            label: mt.name,
-                            groupKey: mtc.name,
-                            groupLabel: mtc.name,
-                        })) || [],
-            ),
+        () => getMetricTypeOptions(metricTypeCategories, usedMetricTypeIds),
         [metricTypeCategories, usedMetricTypeIds],
     );
 
