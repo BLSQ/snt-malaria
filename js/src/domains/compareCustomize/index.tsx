@@ -84,8 +84,7 @@ export const CompareCustomize: FC = () => {
 
     const {
         selectedInterventionId,
-        interventionOptions,
-        hasInterventions,
+        interventionGroups,
         handleInterventionSelect,
     } = useScenarioInterventions({
         baselineScenarioId,
@@ -304,11 +303,8 @@ export const CompareCustomize: FC = () => {
                                                 selectedInterventionId={
                                                     selectedInterventionId
                                                 }
-                                                interventionOptions={
-                                                    interventionOptions
-                                                }
-                                                hasInterventions={
-                                                    hasInterventions
+                                                interventionGroups={
+                                                    interventionGroups
                                                 }
                                                 onInterventionSelect={
                                                     handleInterventionSelect

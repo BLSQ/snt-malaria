@@ -6,6 +6,12 @@ export type ScenarioDisplay = {
     color: string;
 };
 
+export type InterventionPlanOptionGroup = {
+    id: number;
+    label: string;
+    options: { id: number; label: string; scenarioIds: Set<number> }[];
+};
+
 export type ImpactMetricWithConfidenceInterval = {
     value: number | null;
     lower: number | null;
