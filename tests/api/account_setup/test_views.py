@@ -125,9 +125,9 @@ class SNTAccountSetupAPITestCase(TaskAPITestCase):
         self.assertEqual(response.status_code, 404)
 
     @override_settings(ENABLE_PUBLIC_ACCOUNT_SETUP=True)
-    @patch("webpack_loader.loader.WebpackLoader.get_bundle")
-    def test_public_account_setup_spa_served_when_enabled(self, mock_webpack):
-        mock_webpack.return_value = []
+    @patch("iaso.frontend_bundles.loader.FrontendBundleLoader.get_bundle")
+    def test_public_account_setup_spa_served_when_enabled(self, mock_get_bundle):
+        mock_get_bundle.return_value = []
         response = self.client.get("/snt_malaria/public/setupAccount/")
         self.assertEqual(response.status_code, 200)
 

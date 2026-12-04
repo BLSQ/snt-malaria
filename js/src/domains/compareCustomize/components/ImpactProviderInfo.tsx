@@ -86,7 +86,7 @@ const EmulatorProviderInfo: FC<InfoProps> = ({ providerMeta }) => {
                 <>
                     <Box
                         component="img"
-                        src={`${window.STATIC_URL}${swisstphPartner.logo}`}
+                        src={swisstphPartner.logo}
                         alt={developer}
                         sx={styles.logo}
                     />
