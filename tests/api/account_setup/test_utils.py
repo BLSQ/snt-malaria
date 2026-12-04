@@ -65,6 +65,7 @@ class SNTAccountSetupAPIUtilsTestCase(TestCase):
         self.assertEqual(DataSource.objects.count(), 1)
         data_source = DataSource.objects.first()
         self.assertIn(self.full_country_name, data_source.name)
+        self.assertEqual(data_source.organization, account.organization)
 
         self.assertEqual(SourceVersion.objects.count(), 1)
         source_version = SourceVersion.objects.first()
