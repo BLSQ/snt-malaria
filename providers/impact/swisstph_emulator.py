@@ -30,7 +30,7 @@ from plugins.snt_malaria.providers.impact.base import (
 logger = logging.getLogger(__name__)
 
 EMULATOR_DISTRIBUTION = "cmr-emulator"
-DEFAULT_BUNDLE = "v7_av"
+DEFAULT_BUNDLE = "prev_incid_cases"
 DEFAULT_COVERAGE = 0.8
 REQUIRED_OUTPUTS = {"incidence", "uncomplicated", "severe", "prevalence"}
 BASELINE_IMPACT_REF = "CM"
@@ -56,9 +56,9 @@ class SwissTPHEmulatorImpactProvider(ImpactProvider):
 
     The following keys in the config JSON control provider behaviour:
 
-    - ``bundle`` - emulator bundle to load (default ``"v7_av"``); it must
-      provide clinical, uncomplicated and severe incidence, prevalence and
-      population.
+    - ``bundle`` - emulator bundle to load (default ``"prev_incid_cases"``);
+      it must provide clinical, uncomplicated and severe incidence, prevalence
+      and population.
     - ``eir_ci_mean``, ``eir_ci_lower``, ``eir_ci_upper`` - EIR levels used
       as the mean, lower and upper confidence-interval bands (defaults
       ``"EIR_mean"``, ``"EIR_lci"``, ``"EIR_uci"``).
@@ -83,10 +83,8 @@ class SwissTPHEmulatorImpactProvider(ImpactProvider):
             raise IncompleteConfigError(f"SwissTPH emulator bundle {bundle!r} is unavailable: {error}") from error
 
         outputs = {target["output"] for target in self._emulator.meta["targets"]}
-        if not outputs >= REQUIRED_OUTPUTS or not any(t.get("averted") for t in self._emulator.meta["targets"]):
-            raise IncompleteConfigError(
-                f"SwissTPH emulator bundle {bundle!r} must provide {sorted(REQUIRED_OUTPUTS)} and population"
-            )
+        if not outputs >= REQUIRED_OUTPUTS:
+            raise IncompleteConfigError(f"SwissTPH emulator bundle {bundle!r} must provide {sorted(REQUIRED_OUTPUTS)}")
 
         self._eir_ci_mean = config.get("eir_ci_mean", "EIR_mean")
         self._eir_ci_lower = config.get("eir_ci_lower", "EIR_lci")

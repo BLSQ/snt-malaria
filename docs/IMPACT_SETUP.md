@@ -80,7 +80,7 @@ package, an IASO dependency. To upgrade it, bump its version in IASO's
 
 | Key            | Default      | Description                                                                     |
 |----------------|--------------|---------------------------------------------------------------------------------|
-| `bundle`       | `"v7_av"`    | Emulator bundle; must provide clinical/uncomplicated/severe incidence, prevalence and population |
+| `bundle`       | `"prev_incid_cases"` | Emulator bundle; must provide clinical/uncomplicated/severe incidence, prevalence and population |
 | `eir_ci_mean`  | `"EIR_mean"` | EIR level for the mean band                                                     |
 | `eir_ci_lower` | `"EIR_lci"`  | EIR level for the lower bound                                                   |
 | `eir_ci_upper` | `"EIR_uci"`  | EIR level for the upper bound                                                   |
