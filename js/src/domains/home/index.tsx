@@ -175,7 +175,7 @@ export const Home: FC = () => {
                         <Box sx={styles.titleRow}>
                             <Box
                                 component="img"
-                                src={`${window.STATIC_URL}${logoMark}`}
+                                src={logoMark}
                                 alt=""
                                 sx={styles.logoMark}
                             />

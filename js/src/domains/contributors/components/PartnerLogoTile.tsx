@@ -66,7 +66,7 @@ export const PartnerLogoTile: FC<Props> = ({ partner }) => {
             {partner.logo ? (
                 <Box
                     component="img"
-                    src={`${window.STATIC_URL}${partner.logo}`}
+                    src={partner.logo}
                     alt={name}
                     sx={styles.logo}
                 />
