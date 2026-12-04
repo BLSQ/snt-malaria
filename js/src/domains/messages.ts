@@ -620,6 +620,10 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.label.interventionPlanTitle',
         defaultMessage: 'Intervention plan',
     },
+    interventionPlanDeployedInScenarios: {
+        id: 'iaso.snt_malaria.label.interventionPlanDeployedInScenarios',
+        defaultMessage: 'Deployed in {scenarios}',
+    },
     interventionProperties: {
         id: 'iaso.snt_malaria.scenarioRule.interventionProperties',
         defaultMessage: 'Assign interventions',
