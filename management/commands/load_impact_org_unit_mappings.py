@@ -187,10 +187,7 @@ class Command(BaseCommand):
 
         identifier = account_id if account_id else account_name
         try:
-            if account_id:
-                account = Account.objects.get(id=account_id)
-            else:
-                account = Account.objects.get(name=account_name)
+            account = Account.objects.get(id=account_id) if account_id else Account.objects.get(name=account_name)
         except Account.DoesNotExist as e:
             raise CommandError(f"Account '{identifier}' does not exist.") from e
 

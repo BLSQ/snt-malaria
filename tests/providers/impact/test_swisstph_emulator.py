@@ -92,9 +92,11 @@ def _build_provider(config=None, emulator=None):
 
 class SwissTPHEmulatorConfigTests(SimpleTestCase):
     def test_missing_emulator_package_raises_incomplete_config(self):
-        with patch(_LOAD_PATCH, side_effect=ImportError("No module named cmr_emulator")):
-            with self.assertRaises(IncompleteConfigError):
-                SwissTPHEmulatorImpactProvider(config_id=0, config={}, secret="")
+        with (
+            patch(_LOAD_PATCH, side_effect=ImportError("No module named cmr_emulator")),
+            self.assertRaises(IncompleteConfigError),
+        ):
+            SwissTPHEmulatorImpactProvider(config_id=0, config={}, secret="")
 
     def test_bundle_without_population_or_case_outputs_raises_incomplete_config(self):
         prevalence_only = FakeEmulator(targets=[{"output": "prevalence"}, {"output": "incidence"}])
