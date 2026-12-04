@@ -108,7 +108,9 @@ class Command(BaseCommand):
                 data_source_name = f"{data_source_name}-{hash}"
 
             data_source = DataSource.objects.create(
-                name=data_source_name, description=f"Data source for {account.name}"
+                name=data_source_name,
+                description=f"Data source for {account.name}",
+                organization=account.organization,
             )
             self.stdout.write(self.style.SUCCESS(f"Created DataSource: {data_source.name}"))
             data_source.projects.add(project)

@@ -180,7 +180,9 @@ class Command(BaseCommand):
             profile.projects.add(project)
 
             # Create DataSource for Burkina Faso
-            data_source = DataSource.objects.create(name="Burkina Faso Public Data", description="")
+            data_source = DataSource.objects.create(
+                name="Burkina Faso Public Data", description="", organization=account.organization
+            )
             data_source.projects.add(project)
 
             source_version = SourceVersion.objects.create(data_source=data_source, number=1, description="v1")

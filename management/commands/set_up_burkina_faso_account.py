@@ -63,7 +63,9 @@ class Command(BaseCommand):
             if DataSource.objects.filter(name=data_source_name).exists():
                 data_source_name = f"{data_source_name}-{hash}"
             data_source = DataSource.objects.create(
-                name=data_source_name, description="Dummy data source for BFA org units"
+                name=data_source_name,
+                description="Dummy data source for BFA org units",
+                organization=account.organization,
             )
             self.stdout.write(self.style.SUCCESS(f"Created DataSource: {data_source.name}"))
 
