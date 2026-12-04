@@ -18,6 +18,8 @@ import {
     YEAR_LABEL_WIDTH,
 } from '../utils/yearSelection';
 
+const MIN_RANGE_SPAN = 1;
+
 type Props = {
     yearRange: [number, number];
     yearMode: YearMode;
@@ -133,16 +135,21 @@ export const YearSelection: FC<Props> = ({
     );
 
     const handleSliderChange = useCallback(
-        (_event: Event, newValue: number | number[]) => {
-            if (Array.isArray(newValue)) {
-                if (newValue.length === 2) {
-                    onYearRangeChange([newValue[0], newValue[1]]);
-                }
-            } else {
+        (_event: Event, newValue: number | number[], activeThumb: number) => {
+            if (!Array.isArray(newValue)) {
                 onSingleYearChange(newValue);
+                return;
+            }
+            const [from, to] = selectedYearRange;
+            const nextRange: [number, number] =
+                activeThumb === 0
+                    ? [Math.min(newValue[0], to - MIN_RANGE_SPAN), to]
+                    : [from, Math.max(newValue[1], from + MIN_RANGE_SPAN)];
+            if (nextRange[0] !== from || nextRange[1] !== to) {
+                onYearRangeChange(nextRange);
             }
         },
-        [onYearRangeChange, onSingleYearChange],
+        [onYearRangeChange, onSingleYearChange, selectedYearRange],
     );
 
     return (
