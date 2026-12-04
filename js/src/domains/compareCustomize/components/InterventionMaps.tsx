@@ -6,13 +6,14 @@ import { SxStyles } from 'Iaso/types/general';
 import { WidgetCard } from '../../../components/WidgetCard';
 import { MESSAGES } from '../../messages';
 import { useComparisonDataContext } from '../ComparisonDataContext';
+import { InterventionPlanOptionGroup } from '../types';
+import { InterventionPlanSelect } from './InterventionPlanSelect';
 import { InterventionPlanMap } from './maps/InterventionPlanMap';
 
 type Props = {
     selectedInterventionId: number;
-    interventionOptions: { label: string; value: number }[];
-    hasInterventions: boolean;
-    onInterventionSelect: (_key: string, value: unknown) => void;
+    interventionGroups: InterventionPlanOptionGroup[];
+    onInterventionSelect: (value: number) => void;
 };
 
 const styles = {
@@ -30,8 +31,7 @@ const styles = {
 
 export const InterventionMaps: FC<Props> = ({
     selectedInterventionId,
-    interventionOptions,
-    hasInterventions,
+    interventionGroups,
     onInterventionSelect,
 }) => {
     const { scenarios } = useComparisonDataContext();
@@ -42,13 +42,15 @@ export const InterventionMaps: FC<Props> = ({
             <WidgetCard
                 title={formatMessage(MESSAGES.interventionPlanTitle)}
                 icon={AccountTreeOutlinedIcon}
-                dropdown={{
-                    value: hasInterventions ? selectedInterventionId : '',
-                    options: interventionOptions,
-                    onChange: value =>
-                        onInterventionSelect('intervention', value),
-                    disabled: !hasInterventions,
-                }}
+                actions={
+                    <InterventionPlanSelect
+                        value={selectedInterventionId}
+                        groups={interventionGroups}
+                        scenarios={scenarios}
+                        disabled={!interventionGroups.length}
+                        onChange={onInterventionSelect}
+                    />
+                }
                 bodySx={{ flex: 1, minHeight: 0 }}
             >
                 <Box sx={styles.mapBody}>
