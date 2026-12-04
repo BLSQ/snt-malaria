@@ -78,6 +78,7 @@ class SNTAccountSetupAPITestCase(TaskAPITestCase):
 
         self.assertEqual(task.launcher, new_user)
         self.assertEqual(task.params["kwargs"]["import_gpkg_id"], import_gpkg.id)
+        self.assertEqual(import_gpkg.account, Account.objects.first())
 
         # since self.runAndValidateTask() calls the API to check the task result, we need to have a logged in user
         # otherwise it results in a 401 error, so here's a user that logs in only for calling this endpoint

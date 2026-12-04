@@ -106,6 +106,7 @@ class Command(BaseCommand):
                         user=admin_user,
                         description="Burkina Faso organizational units imported from GPKG",
                         task=None,
+                        account=account,
                     )
                     self.stdout.write(
                         self.style.SUCCESS(f"Successfully imported {total_imported} organizational units from GPKG")

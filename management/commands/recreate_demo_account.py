@@ -204,6 +204,7 @@ class Command(BaseCommand):
                     user=demo_user,
                     description="Burkina Faso OUs imported from GPKG",
                     task=None,
+                    account=account,
                 )
                 self.stdout.write(f"Imported {total_imported} org units from GPKG")
                 # Make sure validation_status is set to "VALID"
