@@ -125,7 +125,7 @@ class FakeProviderInterventionMappingTests(SNTMalariaTestCase):
         self.provider = _make_provider(self.account)
 
     def test_known_refs_pass_through(self):
-        for ref in INTERVENTION_EFFECT.keys():
+        for ref in INTERVENTION_EFFECT:
             self.assertEqual(self.provider._map_intervention(MockIntervention(impact_ref=ref)), ref)
 
     def test_empty_impact_ref_raises(self):

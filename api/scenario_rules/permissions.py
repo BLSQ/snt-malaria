@@ -30,8 +30,4 @@ class ScenarioRulePermission(permissions.BasePermission):
             return True
 
         # PATCH & DELETE
-        if user.has_perm(SNT_SCENARIO_BASIC_WRITE_PERMISSION.full_name()) and obj.scenario.created_by == user:
-            return True
-
-        # fallback for unexpected cases
-        return False
+        return user.has_perm(SNT_SCENARIO_BASIC_WRITE_PERMISSION.full_name()) and obj.scenario.created_by == user
