@@ -42,16 +42,33 @@ class BudgetCalculationService:
     """
 
     def __init__(self, scenario, org_unit_ids=None):
-        self.scenario = scenario
-        self.selected_org_unit_ids = set(org_unit_ids) if org_unit_ids else None
-        self.start_year = scenario.start_year
-        self.end_year = scenario.end_year
-
-        self.assignments = list(
+        assignments = list(
             scenario.intervention_assignments.select_related("intervention")
             .all()
             .order_by("org_unit_id", "intervention_id")
         )
+        rule_interventions = list(
+            ScenarioRuleIntervention.objects.filter(scenario_rule__scenario=scenario).select_related("scenario_rule")
+        )
+        self._load(
+            scenario.account, scenario.start_year, scenario.end_year, assignments, rule_interventions, org_unit_ids
+        )
+
+    @classmethod
+    def for_assignments(cls, account, start_year, end_year, assignments):
+        """Cost assignments that need not be saved nor belong to a scenario.
+
+        The assignments are costed as if made outside of any rule, with the cost line values.
+        """
+        service = cls.__new__(cls)
+        service._load(account, start_year, end_year, list(assignments), [], None)
+        return service
+
+    def _load(self, account, start_year, end_year, assignments, rule_interventions, org_unit_ids):
+        self.selected_org_unit_ids = set(org_unit_ids) if org_unit_ids else None
+        self.start_year = start_year
+        self.end_year = end_year
+        self.assignments = assignments
         self.intervention_meta_by_id = {}
         intervention_ids = set()
         org_unit_ids = set()
@@ -91,9 +108,6 @@ class BudgetCalculationService:
             for row in metric_values
         }
 
-        rule_interventions = list(
-            ScenarioRuleIntervention.objects.filter(scenario_rule__scenario=scenario).select_related("scenario_rule")
-        )
         self.rule_intervention_by_key = {
             (rule_intervention.scenario_rule_id, rule_intervention.intervention_id): rule_intervention
             for rule_intervention in rule_interventions
@@ -111,7 +125,7 @@ class BudgetCalculationService:
         ]
         self.fixed_cost_share_by_intervention_id = self._fixed_cost_shares()
 
-        budget_settings = BudgetSettings.objects.filter(account=scenario.account).first()
+        budget_settings = BudgetSettings.objects.filter(account=account).first()
         self.inflation_rate = Decimal(str(budget_settings.inflation_rate)) if budget_settings else Decimal("0")
         self.buffer = Decimal(str(budget_settings.buffer)) if budget_settings else Decimal("1.1")
 
@@ -170,7 +184,7 @@ class BudgetCalculationService:
             lambda: {"total": Decimal("0"), "by_year": defaultdict(lambda: Decimal("0"))}
         )
         for year in range(self.start_year, self.end_year + 1):
-            for row in self._compute_breakdown_line_rows(year):
+            for row in self.compute_line_rows(year):
                 totals[row.grant_id]["total"] += row.total_cost
                 totals[row.grant_id]["by_year"][year] += row.total_cost
 
@@ -242,7 +256,7 @@ class BudgetCalculationService:
 
         return a BudgetYearResult object containing the total cost and quantity for the year, as well as the detailed breakdown by intervention, org unit and category.
         """
-        rows = self._compute_breakdown_line_rows(year)
+        rows = self.compute_line_rows(year)
 
         intervention_totals = defaultdict(lambda: {"total_cost": Decimal("0")})
         intervention_breakdowns = defaultdict(lambda: defaultdict(self._default_breakdown_entry))
@@ -310,7 +324,7 @@ class BudgetCalculationService:
             category_costs=category_costs,
         )
 
-    def _compute_breakdown_line_rows(self, year):
+    def compute_line_rows(self, year):
         """
         Compute the raw cost breakdown lines for a given year, without any aggregation, to be used as input for the budget calculation.
         Population-based lines produce one row per assignment, fixed lines one row per scenario.

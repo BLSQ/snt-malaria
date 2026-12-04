@@ -125,6 +125,10 @@ SCENARIO_RULE_MATCHING_CRITERIA_SCHEMA = {
 }
 
 
+def matching_criteria_metric_type_ids(matching_criteria: Optional[dict]) -> set[int]:
+    return {next(iter(condition.values()))[0]["var"] for condition in (matching_criteria or {}).get("and", [])}
+
+
 class ScenarioRuleQuerySet(models.QuerySet):
     def bulk_update_with_deferred_constraint(self, objs, fields, batch_size=None):
         """

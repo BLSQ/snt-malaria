@@ -47,6 +47,12 @@ const formatRangeBound = (bound: string | number) => {
         : String(bound);
 };
 
+export const getScaleLabel = (metricType?: MetricType) => {
+    const domain = metricType?.legend_config?.domain;
+    if (!domain?.length) return '';
+    return `${formatRangeBound(domain[0])} - ${formatRangeBound(domain[domain.length - 1])}`;
+};
+
 export const MatchingCriterionForm: FC<Props> = ({
     metricTypeCriterion,
     metricType,
@@ -58,13 +64,10 @@ export const MatchingCriterionForm: FC<Props> = ({
     const { formatMessage } = useSafeIntl();
     const { activeTab, mapMetricTypeId, setMapMetricTypeId, showMetricOnMap } =
         usePlanningContext();
+    const canShowOnMap = showMetricOnMap !== undefined;
     const isOrdinal = metricType?.legend_type === LegendTypes.ORDINAL;
 
-    const scaleLabel = useMemo(() => {
-        const domain = metricType?.legend_config?.domain;
-        if (!domain) return '';
-        return `${formatRangeBound(domain[0])} - ${formatRangeBound(domain[domain.length - 1])}`;
-    }, [metricType]);
+    const scaleLabel = useMemo(() => getScaleLabel(metricType), [metricType]);
 
     useEffect(() => {
         if (isOrdinal && metricTypeCriterion.operator !== EQUAL_OPERATOR) {
@@ -87,6 +90,7 @@ export const MatchingCriterionForm: FC<Props> = ({
     );
 
     const isShownOnMap =
+        canShowOnMap &&
         activeTab === 'map' &&
         metricType !== undefined &&
         mapMetricTypeId === metricType.id;
@@ -94,7 +98,7 @@ export const MatchingCriterionForm: FC<Props> = ({
     const handleToggleOnMap = useCallback(() => {
         if (isShownOnMap) {
             setMapMetricTypeId(undefined);
-        } else if (metricType) {
+        } else if (metricType && showMetricOnMap) {
             showMetricOnMap(metricType.id);
         }
     }, [isShownOnMap, metricType, setMapMetricTypeId, showMetricOnMap]);
@@ -117,12 +121,16 @@ export const MatchingCriterionForm: FC<Props> = ({
             title={metricType?.name ?? ''}
             caption={scaleLabel}
             onRemove={handleRemove}
-            onClick={handleToggleOnMap}
-            clickHint={formatMessage(
-                isShownOnMap
-                    ? MESSAGES.criterionHideOnMapHint
-                    : MESSAGES.criterionShowOnMapHint,
-            )}
+            onClick={canShowOnMap ? handleToggleOnMap : undefined}
+            clickHint={
+                canShowOnMap
+                    ? formatMessage(
+                          isShownOnMap
+                              ? MESSAGES.criterionHideOnMapHint
+                              : MESSAGES.criterionShowOnMapHint,
+                      )
+                    : undefined
+            }
             isSelected={isShownOnMap}
             isFlashing={isFlashing}
         >

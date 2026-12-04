@@ -9,6 +9,7 @@ export type Intervention = {
     intervention_category: number;
     target_population: string[];
     grant: number | null;
+    impact_ref?: string;
 };
 
 export type InterventionPayload = {

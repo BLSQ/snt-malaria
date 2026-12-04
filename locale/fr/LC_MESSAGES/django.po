@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 14:29+0000\n"
+"POT-Creation-Date: 2026-12-03 13:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -174,6 +174,10 @@ msgstr "Le fichier doit être un CSV"
 msgid "The CSV must contain an 'org_unit_id' column."
 msgstr "Le CSV doit contenir une colone 'org_unit_id'"
 
+#: plugins/snt_malaria/api/scenarios/serializers.py
+msgid "No impact data provider configured for this account."
+msgstr "Aucun fournisseur de données d'impact n'est configuré pour ce compte."
+
 #: plugins/snt_malaria/api/scenarios/views.py
 msgid "Scenario with this name already exists."
 msgstr "Un scénario avec ce nom existe déjà"
@@ -275,6 +279,130 @@ msgstr "Impossible d'obtenir une URL de téléchargement pour « {filename} »."
 #, python-brace-format
 msgid "File '{filename}' is not valid JSON: {error}"
 msgstr "Le fichier « {filename} » n'est pas un JSON valide : {error}"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "cases"
+msgstr "cas"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "severe cases"
+msgstr "cas graves"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "uncomplicated cases"
+msgstr "cas simples"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "deaths"
+msgstr "décès"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "prevalence"
+msgstr "prévalence"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "{points} percentage points of prevalence"
+msgstr "{points} points de pourcentage de prévalence"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "{value} first"
+msgstr "{value} d'abord"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "highest first"
+msgstr "plus élevé d'abord"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "lowest first"
+msgstr "plus bas d'abord"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "Set an amount on at least one grant to optimize for a budget."
+msgstr ""
+"Définissez un montant sur au moins une subvention pour optimiser selon un "
+"budget."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "The impact data has no values for this metric."
+msgstr "Les données d'impact n'ont pas de valeurs pour cet indicateur."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid ""
+"The interventions set to always do not fit in the budget or the grant "
+"amounts."
+msgstr ""
+"Les interventions définies sur « toujours » ne tiennent pas dans le budget "
+"ou les montants des subventions."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid ""
+"Lowest {metric} for ages {age_group}, {start_year}-{end_year}, within "
+"{budget}."
+msgstr "Minimum de {metric} pour les âges {age_group}, {start_year}-{end_year}, avec {budget}."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "{budget} (sum of grants)"
+msgstr "{budget} (somme des subventions)"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "Grant envelopes respected."
+msgstr "Enveloppes des subventions respectées."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "Grant envelopes ignored."
+msgstr "Enveloppes des subventions ignorées."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "Always: {interventions}."
+msgstr "Toujours : {interventions}."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid ""
+"Costs {cost} in {count} districts; expected reduction {reduction} compared "
+"with {baseline}."
+msgstr "Coûte {cost} dans {count} districts ; réduction attendue de {reduction} par rapport à {baseline}."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "the Always interventions only"
+msgstr "les seules interventions « toujours »"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "no interventions"
+msgstr "aucune intervention"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "Lowest {metric} for {budget}"
+msgstr "Minimum de {metric} pour {budget}"
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "{intervention} only where {conditions}, in order of {layer}, {order}."
+msgstr "{intervention} uniquement là où {conditions}, dans l'ordre de {layer}, {order}."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "{intervention} only where {conditions}."
+msgstr "{intervention} uniquement là où {conditions}."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+#, python-brace-format
+msgid "{intervention} in order of {layer}, {order}."
+msgstr "{intervention} dans l'ordre de {layer}, {order}."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "No intervention is mapped to the impact data."
+msgstr "Aucune intervention n'est associée aux données d'impact."
+
+#: plugins/snt_malaria/services/budget_optimizer.py
+msgid "Too many intervention combinations to optimize."
+msgstr "Trop de combinaisons d'interventions à optimiser."
 
 #: plugins/snt_malaria/services/openhexa_data_layers.py
 #, python-brace-format

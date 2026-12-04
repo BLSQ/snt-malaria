@@ -1,12 +1,31 @@
+from decimal import Decimal
+
 import pandas as pd
 
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from iaso.api.common import UserSerializer
+from iaso.api.common.serializer_fields import JSONSchemaField
 from plugins.snt_malaria.api.scenarios.utils import get_interventions, get_missing_headers
-from plugins.snt_malaria.models import Scenario, ScenarioRule
+from plugins.snt_malaria.models import Intervention, Scenario, ScenarioRule
 from plugins.snt_malaria.models.account_settings import get_account_metric_type_ids, get_intervention_org_units
+from plugins.snt_malaria.models.scenario import (
+    SCENARIO_RULE_MATCHING_CRITERIA_SCHEMA,
+    matching_criteria_metric_type_ids,
+)
+from plugins.snt_malaria.providers.impact import get_provider_for_account
+from plugins.snt_malaria.services.budget_optimizer import (
+    DEFAULT_OBJECTIVE,
+    OBJECTIVES,
+    PRIORITY_HIGH_FIRST,
+    PRIORITY_ORDERS,
+    ROLE_OPTIMIZE,
+    ROLES,
+    BudgetOptimizationError,
+    InterventionSetting,
+    optimize_for_budget,
+)
 
 
 class ScenarioSerializer(serializers.ModelSerializer):
@@ -153,3 +172,94 @@ class ScenarioRulesReorderSerializer(serializers.Serializer):
             raise serializers.ValidationError(f"Missing rule IDs that belong to the scenario - {missing_rules}")
 
         return new_order
+
+
+class OptimizerInterventionSettingSerializer(serializers.Serializer):
+    intervention_id = serializers.IntegerField()
+    role = serializers.ChoiceField(choices=ROLES, default=ROLE_OPTIMIZE)
+    eligibility = JSONSchemaField(SCENARIO_RULE_MATCHING_CRITERIA_SCHEMA, required=False, allow_null=True)
+    priority_metric_type_id = serializers.IntegerField(required=False, allow_null=True)
+    priority_order = serializers.ChoiceField(choices=PRIORITY_ORDERS, default=PRIORITY_HIGH_FIRST)
+
+
+class OptimizeForBudgetSerializer(serializers.Serializer):
+    start_year = serializers.IntegerField(required=False)
+    end_year = serializers.IntegerField(required=False)
+    age_group = serializers.CharField(required=False)
+    budget = serializers.DecimalField(required=False, max_digits=20, decimal_places=2, min_value=Decimal("0.01"))
+    objective = serializers.ChoiceField(choices=OBJECTIVES, default=DEFAULT_OBJECTIVE)
+    respect_grants = serializers.BooleanField(default=True)
+    interventions = OptimizerInterventionSettingSerializer(many=True, required=False)
+
+    def validate_interventions(self, settings):
+        account = self.context["request"].user.iaso_profile.account
+        account_intervention_ids = set(
+            Intervention.objects.filter(intervention_category__account=account).values_list("id", flat=True)
+        )
+        account_metric_type_ids = get_account_metric_type_ids(account)
+
+        unknown_interventions = [
+            s["intervention_id"] for s in settings if s["intervention_id"] not in account_intervention_ids
+        ]
+        if unknown_interventions:
+            raise serializers.ValidationError(f"Invalid interventions: {unknown_interventions}")
+        used_metric_type_ids = {s["priority_metric_type_id"] for s in settings if s.get("priority_metric_type_id")}
+        for s in settings:
+            used_metric_type_ids |= matching_criteria_metric_type_ids(s.get("eligibility"))
+        unknown_metric_types = sorted(used_metric_type_ids - account_metric_type_ids)
+        if unknown_metric_types:
+            raise serializers.ValidationError(f"Invalid metric types: {unknown_metric_types}")
+
+        return {
+            s["intervention_id"]: InterventionSetting(
+                role=s["role"],
+                eligibility=s.get("eligibility"),
+                priority_metric_type_id=s.get("priority_metric_type_id"),
+                priority_order=s["priority_order"],
+            )
+            for s in settings
+        }
+
+    def validate(self, attrs):
+        provider = get_provider_for_account(self.context["request"].user.iaso_profile.account)
+        if provider is None:
+            raise serializers.ValidationError(_("No impact data provider configured for this account."))
+        start_year, end_year = attrs.get("start_year"), attrs.get("end_year")
+        if start_year and end_year and start_year > end_year:
+            raise serializers.ValidationError(_("Start year should be lower or equal end year."))
+        attrs["provider"] = provider
+        return attrs
+
+    def save(self, **kwargs):
+        user = self.context["request"].user
+        try:
+            return optimize_for_budget(
+                account=user.iaso_profile.account,
+                user=user,
+                provider=self.validated_data["provider"],
+                start_year=self.validated_data.get("start_year"),
+                end_year=self.validated_data.get("end_year"),
+                age_group=self.validated_data.get("age_group"),
+                budget=float(self.validated_data["budget"]) if "budget" in self.validated_data else None,
+                objective=self.validated_data["objective"],
+                respect_grants=self.validated_data["respect_grants"],
+                intervention_settings=self.validated_data.get("interventions"),
+            )
+        except BudgetOptimizationError as error:
+            raise serializers.ValidationError(str(error)) from error
+
+    def to_representation(self, result):
+        return {
+            "id": result.scenario.id,
+            "name": result.scenario.name,
+            "objective": result.objective,
+            "respect_grants": result.respect_grants,
+            "budget": result.budget,
+            "planned_cost": result.planned_cost,
+            "planned_averted": result.planned_averted,
+            "planned_value": result.planned_value,
+            "org_unit_count": result.org_unit_count,
+            "mix_count": result.mix_count,
+            "provider_calls": result.provider_calls,
+            "seconds": result.seconds,
+        }

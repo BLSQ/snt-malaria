@@ -27,6 +27,7 @@ from plugins.snt_malaria.models.intervention import Intervention
 from .permissions import ScenarioPermission
 from .serializers import (
     ImportScenarioSerializer,
+    OptimizeForBudgetSerializer,
     ScenarioRulesReorderSerializer,
     ScenarioSerializer,
     ScenarioWriteSerializer,
@@ -188,6 +189,13 @@ class ScenarioViewSet(viewsets.ModelViewSet):
             scenario.refresh_assignments(request.user)
 
         return Response({"status": "Import successful", "id": scenario.id}, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=["post"])
+    def optimize_for_budget(self, request):
+        serializer = OptimizeForBudgetSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        result = serializer.save()
+        return Response(serializer.to_representation(result), status=status.HTTP_201_CREATED)
 
     @action(methods=["PATCH"], detail=True)
     def reorder_rules(self, request, pk=None):
