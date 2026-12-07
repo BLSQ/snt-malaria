@@ -85,7 +85,7 @@ export const MetricsSummary: FC = () => {
                 getPfprEvolution,
                 formatSignedPercentValue,
                 {
-                    relative: false,
+                    relative: true,
                     positiveIsGreen: false,
                 },
             ),

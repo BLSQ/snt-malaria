@@ -12,7 +12,7 @@ export type DeltaChipOptions = {
     /**
      * How the delta between `value` and `baseline` is computed:
      *
-     * - `true`  — relative percentage change: `(value - baseline) / baseline`.
+     * - `true`  — relative percentage change: `(value - baseline) / |baseline|`.
      *   Use for metrics where the magnitude of the baseline matters
      *
      * - `false` — absolute difference: `value - baseline`, displayed as
@@ -41,7 +41,9 @@ export const getDeltaChip = (
 ): DeltaChipProps | undefined => {
     if (!value || !baseline) return undefined;
 
-    const delta = relative ? (value - baseline) / baseline : value - baseline;
+    const delta = relative
+        ? (value - baseline) / Math.abs(baseline)
+        : value - baseline;
     if (delta === 0) return undefined;
 
     const isPositive = delta > 0;
