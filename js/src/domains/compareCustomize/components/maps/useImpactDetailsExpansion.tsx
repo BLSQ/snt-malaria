@@ -64,6 +64,7 @@ export const useImpactDetailsExpansion = ({
             return {
                 hint: formatMessage(MESSAGES.tooltipClickForImpactDetails),
                 expansion: {
+                    verticalOnly: isBaseline,
                     title: formatMessage(
                         isBaseline
                             ? MESSAGES.tooltipBaselineImpact
