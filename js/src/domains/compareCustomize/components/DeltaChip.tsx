@@ -2,6 +2,9 @@ import React, { FC } from 'react';
 import Box from '@mui/material/Box/Box';
 import { green, red } from '@mui/material/colors';
 import { SxStyles } from 'Iaso/types/general';
+import { formatSignedPercentValue } from '../../planning/libs/cost-utils';
+import { DeltaMode } from '../types';
+import { getChange } from '../utils/impactCalculations';
 
 export type DeltaChipProps = {
     label: string;
@@ -9,16 +12,9 @@ export type DeltaChipProps = {
 };
 
 export type DeltaChipOptions = {
-    /**
-     * How the delta between `value` and `baseline` is computed:
-     *
-     * - `true`  — relative percentage change: `(value - baseline) / |baseline|`.
-     *   Use for metrics where the magnitude of the baseline matters
-     *
-     * - `false` — absolute difference: `value - baseline`, displayed as
-     *   percentage points. Use for metrics that are already ratios
-     */
-    relative: boolean;
+    deltaMode: DeltaMode;
+    /** Defaults to a signed whole percentage, e.g. "+12%". */
+    formatDelta?: (delta: number) => string;
     /**
      * Controls the chip colour polarity:
      *
@@ -37,18 +33,20 @@ export type DeltaChipOptions = {
 export const getDeltaChip = (
     value: number | undefined,
     baseline: number | undefined,
-    { relative, positiveIsGreen }: DeltaChipOptions,
+    {
+        deltaMode,
+        positiveIsGreen,
+        formatDelta = formatSignedPercentValue,
+    }: DeltaChipOptions,
 ): DeltaChipProps | undefined => {
     if (!value || !baseline) return undefined;
 
-    const delta = relative
-        ? (value - baseline) / Math.abs(baseline)
-        : value - baseline;
-    if (delta === 0) return undefined;
+    const delta = getChange({ baseline, comparison: value }, deltaMode);
+    if (!delta) return undefined;
 
     const isPositive = delta > 0;
     return {
-        label: `${isPositive ? '+' : ''}${Math.round(delta * 100)}%`,
+        label: formatDelta(delta),
         variant: positiveIsGreen === isPositive ? 'green' : 'red',
     };
 };

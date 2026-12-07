@@ -420,6 +420,18 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.compareCustomize.displayOptionsTitle',
         defaultMessage: 'Display options',
     },
+    deltaModeLabel: {
+        id: 'iaso.snt_malaria.compareCustomize.deltaModeLabel',
+        defaultMessage: 'Show deltas',
+    },
+    deltaModeRelative: {
+        id: 'iaso.snt_malaria.compareCustomize.deltaModeRelative',
+        defaultMessage: 'Relative',
+    },
+    deltaModeAbsolute: {
+        id: 'iaso.snt_malaria.compareCustomize.deltaModeAbsolute',
+        defaultMessage: 'Absolute',
+    },
     yearModeRange: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeRange',
         defaultMessage: 'Range',

@@ -4,7 +4,10 @@ import type { IntlMessage } from 'bluesquare-components/dist/types/types/types';
 import type { FormatNumberOptions } from 'react-intl';
 import { useGetBudgetSettings } from '../../../hooks/useGetBudgetSettings';
 import { MESSAGES } from '../../messages';
-import { formatCost } from '../../planning/libs/cost-utils';
+import {
+    formatCost,
+    formatSignedBigNumber,
+} from '../../planning/libs/cost-utils';
 import { MetricKey } from '../types';
 
 /**
@@ -124,5 +127,32 @@ export const useMetricValueFormatter = (
     return useCallback(
         (value: number) => formatMetricValue(metric, value),
         [metric, formatMetricValue],
+    );
+};
+
+/**
+ * Formats an absolute change of any metric with its sign. Costs have no
+ * currency; rate changes are in percentage points, without a percent sign.
+ */
+export const useMetricChangeFormatter = (): ((
+    metric: MetricKey,
+    change: number,
+) => string) => {
+    const { formatNumber } = useSafeIntl();
+    return useCallback(
+        (metric: MetricKey, change: number) => {
+            if (metric === MetricKey.OrgUnitTotalCost)
+                return formatSignedBigNumber(change);
+            if (metric === MetricKey.PrevalenceRate)
+                return formatNumber(change * 100, {
+                    maximumFractionDigits: 2,
+                    signDisplay: 'exceptZero',
+                });
+            return formatNumber(change, {
+                ...METRIC_CONFIG[metric].format,
+                signDisplay: 'exceptZero',
+            });
+        },
+        [formatNumber],
     );
 };

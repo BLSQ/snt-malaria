@@ -7,8 +7,9 @@ import { ColorDot } from '../../../../components/ColorDot';
 import { Side } from '../../../../components/hoverCard/HoverCard';
 import { overrideColors } from '../../../../constants/overrideColors';
 import { MESSAGES } from '../../../messages';
-import { MetricKey, ScenarioDisplay } from '../../types';
+import { DeltaMode, MetricKey, ScenarioDisplay } from '../../types';
 import {
+    useMetricChangeFormatter,
     useMetricConfig,
     useMetricValuesFormatter,
 } from '../../utils/metricConfig';
@@ -84,6 +85,7 @@ type Props = {
     /** Undefined for the baseline's own values only. */
     scenario?: ScenarioDisplay;
     highlightedMetric?: MetricKey;
+    deltaMode: DeltaMode;
     side: Side;
 };
 
@@ -92,11 +94,13 @@ export const ImpactDetailsTable: FC<Props> = ({
     baseline,
     scenario,
     highlightedMetric,
+    deltaMode,
     side,
 }) => {
     const { formatMessage } = useSafeIntl();
     const metricConfig = useMetricConfig();
     const formatMetricValue = useMetricValuesFormatter();
+    const formatMetricChange = useMetricChangeFormatter();
     const tableStyles = [styles.table, side.up && styles.upwardsTable];
     const gridStyles = [styles.grid, !scenario && styles.baselineOnlyGrid];
 
@@ -130,6 +134,11 @@ export const ImpactDetailsTable: FC<Props> = ({
                     baseline={row.baseline}
                     comparison={row.scenario}
                     positiveIsGreen={metricConfig[row.metric].positiveIsGreen}
+                    formatAbsoluteChange={
+                        deltaMode === 'absolute'
+                            ? change => formatMetricChange(row.metric, change)
+                            : undefined
+                    }
                     dense
                 />
             )}

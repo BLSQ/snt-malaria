@@ -57,6 +57,12 @@ export const formatSignedPercentValue = (value: number) => {
     return `${pct > 0 ? '+' : ''}${pct}%`;
 };
 
+/** A difference between two rates in percentage points, e.g. 0.053 -> "+5". */
+export const formatSignedPercentagePoints = (value: number) => {
+    const points = Math.round(value * 100);
+    return `${points > 0 ? '+' : ''}${points}`;
+};
+
 /** `value` as a percentage of `total`, or `undefined` when `total` is falsy. */
 export const percentOfTotal = (
     value: number,
@@ -86,6 +92,9 @@ export const formatBigNumber = (value: number, currency?: string) => {
         ? `${formatCurrencyAmount(formattedValue, currency)}`
         : formattedValue;
 };
+
+export const formatSignedBigNumber = (value: number) =>
+    `${value > 0 ? '+' : ''}${formatBigNumber(value) ?? '0'}`;
 
 /** Adds the currency symbol, on the side the currency uses, to an already formatted amount. */
 export const withCurrency = (formattedAmount: string, currency?: string) =>

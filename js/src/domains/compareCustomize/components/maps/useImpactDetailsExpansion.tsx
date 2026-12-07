@@ -25,6 +25,7 @@ export const useImpactDetailsExpansion = ({
         baselineScenarioId,
         impactsByScenarioId,
         budgetsByScenarioId,
+        deltaMode,
     } = useComparisonDataContext();
     const metricConfig = useMetricConfig();
     const metrics = useMemo(
@@ -81,6 +82,7 @@ export const useImpactDetailsExpansion = ({
                             baseline={baselineScenario}
                             scenario={scenario}
                             highlightedMetric={highlightedMetric}
+                            deltaMode={deltaMode}
                             side={side}
                         />
                     ),
@@ -95,6 +97,7 @@ export const useImpactDetailsExpansion = ({
             baselineSource,
             scenarioSource,
             highlightedMetric,
+            deltaMode,
             formatMessage,
         ],
     );
