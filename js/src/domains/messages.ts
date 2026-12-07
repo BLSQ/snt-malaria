@@ -582,6 +582,10 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.impactSettings.notIncluded',
         defaultMessage: 'Not included',
     },
+    impactPrevalenceRateShort: {
+        id: 'iaso.snt_malaria.impact.prevalenceRateShort',
+        defaultMessage: 'PfPR rate',
+    },
     impactSevereCases: {
         id: 'iaso.snt_malaria.impact.severeCases',
         defaultMessage: 'Severe cases',
@@ -589,6 +593,10 @@ export const MESSAGES = defineMessages({
     impactUncomplicatedCases: {
         id: 'iaso.snt_malaria.impact.uncomplicatedCases',
         defaultMessage: 'Uncomplicated cases',
+    },
+    impactUncomplicatedCasesShort: {
+        id: 'iaso.snt_malaria.impact.uncomplicatedCasesShort',
+        defaultMessage: 'Uncomp. cases',
     },
     impactTargetLabel: {
         id: 'iaso.snt_malaria.impact.targetLabel',

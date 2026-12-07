@@ -25,6 +25,8 @@ import { MetricKey } from '../types';
  */
 export type MetricConfig = {
     label: string;
+    /** For tight spaces; the label when the metric has no shorter name. */
+    shortLabel: string;
     format: FormatNumberOptions;
     /** When true, a positive value/delta is favorable; otherwise it is unfavorable. */
     positiveIsGreen: boolean;
@@ -41,6 +43,7 @@ const METRIC_CONFIG: Record<
     MetricKey,
     {
         label: IntlMessage;
+        shortLabel?: IntlMessage;
         format: FormatNumberOptions;
         positiveIsGreen: boolean;
     }
@@ -57,6 +60,7 @@ const METRIC_CONFIG: Record<
     },
     [MetricKey.UncomplicatedCases]: {
         label: MESSAGES.impactUncomplicatedCases,
+        shortLabel: MESSAGES.impactUncomplicatedCasesShort,
         format: { notation: 'compact', maximumFractionDigits: 1 },
         positiveIsGreen: false,
     },
@@ -67,6 +71,7 @@ const METRIC_CONFIG: Record<
     },
     [MetricKey.PrevalenceRate]: {
         label: MESSAGES.impactDifferenceMetricPrevalenceRate,
+        shortLabel: MESSAGES.impactPrevalenceRateShort,
         format: { style: 'percent', maximumFractionDigits: 2 },
         positiveIsGreen: false,
     },
@@ -87,13 +92,17 @@ export const useMetricConfig = (): Record<MetricKey, MetricConfig> => {
     return useMemo(
         () =>
             Object.fromEntries(
-                (Object.keys(METRIC_CONFIG) as MetricKey[]).map(k => [
-                    k,
-                    {
-                        ...METRIC_CONFIG[k],
-                        label: formatMessage(METRIC_CONFIG[k].label),
-                    },
-                ]),
+                (Object.keys(METRIC_CONFIG) as MetricKey[]).map(k => {
+                    const { label, shortLabel, ...rest } = METRIC_CONFIG[k];
+                    return [
+                        k,
+                        {
+                            ...rest,
+                            label: formatMessage(label),
+                            shortLabel: formatMessage(shortLabel ?? label),
+                        },
+                    ];
+                }),
             ) as Record<MetricKey, MetricConfig>,
         [formatMessage],
     );
@@ -131,28 +140,32 @@ export const useMetricValueFormatter = (
 };
 
 /**
- * Formats an absolute change of any metric with its sign. Costs have no
- * currency; rate changes are in percentage points, without a percent sign.
+ * Formats values and absolute changes of any metric without a currency, for
+ * displays that show the currency once in the label. Rate changes are in
+ * percentage points, without a percent sign.
  */
-export const useMetricChangeFormatter = (): ((
-    metric: MetricKey,
-    change: number,
-) => string) => {
+export const useBareMetricFormatters = () => {
     const { formatNumber } = useSafeIntl();
-    return useCallback(
-        (metric: MetricKey, change: number) => {
-            if (metric === MetricKey.OrgUnitTotalCost)
-                return formatSignedBigNumber(change);
-            if (metric === MetricKey.PrevalenceRate)
-                return formatNumber(change * 100, {
-                    maximumFractionDigits: 2,
+    return useMemo(
+        () => ({
+            formatValue: (metric: MetricKey, value: number) =>
+                metric === MetricKey.OrgUnitTotalCost
+                    ? formatCost(value)
+                    : formatNumber(value, METRIC_CONFIG[metric].format),
+            formatChange: (metric: MetricKey, change: number) => {
+                if (metric === MetricKey.OrgUnitTotalCost)
+                    return formatSignedBigNumber(change);
+                if (metric === MetricKey.PrevalenceRate)
+                    return formatNumber(change * 100, {
+                        maximumFractionDigits: 2,
+                        signDisplay: 'exceptZero',
+                    });
+                return formatNumber(change, {
+                    ...METRIC_CONFIG[metric].format,
                     signDisplay: 'exceptZero',
                 });
-            return formatNumber(change, {
-                ...METRIC_CONFIG[metric].format,
-                signDisplay: 'exceptZero',
-            });
-        },
+            },
+        }),
         [formatNumber],
     );
 };
