@@ -194,13 +194,12 @@ def read_geo_json_file(account_setup: SNTAccountSetup):
     """
     suffix = Path(account_setup.geo_json_file.name).suffix
 
-    with account_setup.geo_json_file.open("rb") as f:
-        with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
-            for chunk in f.chunks():
-                tmp.write(chunk)
+    with account_setup.geo_json_file.open("rb") as f, tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
+        for chunk in f.chunks():
+            tmp.write(chunk)
 
-            tmp.flush()
-            return gpd.read_file(tmp.name)
+        tmp.flush()
+        return gpd.read_file(tmp.name)
 
 
 def format_gdf_for_iaso(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:

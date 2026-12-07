@@ -65,9 +65,12 @@ def resolve_output_legend(
 
     # A configured legend is used verbatim; categorical results only accept an ordinal one.
     manual = evaluator.output_legend_config
-    if selected in CONCRETE_LEGEND_TYPES and is_valid_legend_config(manual):
-        if not categorical or selected == MetricType.LegendType.ORDINAL:
-            return selected, {"domain": list(manual["domain"]), "range": list(manual["range"])}
+    if (
+        selected in CONCRETE_LEGEND_TYPES
+        and is_valid_legend_config(manual)
+        and (not categorical or selected == MetricType.LegendType.ORDINAL)
+    ):
+        return selected, {"domain": list(manual["domain"]), "range": list(manual["range"])}
 
     if categorical:
         legend_type = MetricType.LegendType.ORDINAL

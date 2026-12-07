@@ -37,7 +37,4 @@ class ScenarioPermission(permissions.BasePermission):
             return True
 
         # PUT, DELETE & reorder
-        if user.has_perm(SNT_SCENARIO_BASIC_WRITE_PERMISSION.full_name()) and obj.created_by == user:
-            return True
-
-        return False
+        return user.has_perm(SNT_SCENARIO_BASIC_WRITE_PERMISSION.full_name()) and obj.created_by == user

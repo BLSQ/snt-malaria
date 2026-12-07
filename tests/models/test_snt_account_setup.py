@@ -14,16 +14,15 @@ class SNTAccountSetupTestCase(FileUploadToTestCase):
     GPKG_FILE_PATH = f"iaso/tests/fixtures/gpkg/{GPKG_FILE_NAME}"
 
     def test_create_object_with_all_fields(self):
-        with open(self.JSON_FILE_PATH) as json_file:
-            with open(self.GPKG_FILE_PATH, "rb") as gpkg_file:
-                new_setup = SNTAccountSetup.objects.create(
-                    username="test",
-                    country="BE",
-                    language="fr",
-                    geo_json_file=UploadedFile(json_file),
-                    account=self.account_1,
-                    gpkg_file=UploadedFile(gpkg_file),
-                )
+        with open(self.JSON_FILE_PATH) as json_file, open(self.GPKG_FILE_PATH, "rb") as gpkg_file:
+            new_setup = SNTAccountSetup.objects.create(
+                username="test",
+                country="BE",
+                language="fr",
+                geo_json_file=UploadedFile(json_file),
+                account=self.account_1,
+                gpkg_file=UploadedFile(gpkg_file),
+            )
 
         # mostly testing that there's no crash
         self.assertIsNotNone(new_setup.created_at)
@@ -41,17 +40,19 @@ class SNTAccountSetupTestCase(FileUploadToTestCase):
             )
 
         # now let's try to create another setup with the same account
-        with open(self.GPKG_FILE_PATH, "rb") as gpkg_file:
-            with open(self.JSON_FILE_PATH, "rb") as json_file:
-                with self.assertRaisesMessage(IntegrityError, "already exists"):
-                    SNTAccountSetup.objects.create(
-                        username="test2",
-                        country="BE",
-                        language="fr",
-                        geo_json_file=UploadedFile(json_file),
-                        account=self.account_1,
-                        gpkg_file=UploadedFile(gpkg_file),
-                    )
+        with (
+            open(self.GPKG_FILE_PATH, "rb") as gpkg_file,
+            open(self.JSON_FILE_PATH, "rb") as json_file,
+            self.assertRaisesMessage(IntegrityError, "already exists"),
+        ):
+            SNTAccountSetup.objects.create(
+                username="test2",
+                country="BE",
+                language="fr",
+                geo_json_file=UploadedFile(json_file),
+                account=self.account_1,
+                gpkg_file=UploadedFile(gpkg_file),
+            )
 
     def test_optional_fields(self):
         with open(f"{self.JSON_FILE_PATH}") as json_file:
@@ -66,16 +67,15 @@ class SNTAccountSetupTestCase(FileUploadToTestCase):
         self.assertIsNone(new_setup.gpkg_file.name)  # can't assert on gpkg_file directly, it's a "FileField: None"
 
     def test_upload_to_files(self):
-        with open(self.JSON_FILE_PATH) as json_file:
-            with open(self.GPKG_FILE_PATH, "rb") as gpkg_file:
-                new_setup = SNTAccountSetup.objects.create(
-                    username="test",
-                    country="BE",
-                    language="fr",
-                    geo_json_file=UploadedFile(json_file),
-                    account=self.account_1,
-                    gpkg_file=UploadedFile(gpkg_file),
-                )
+        with open(self.JSON_FILE_PATH) as json_file, open(self.GPKG_FILE_PATH, "rb") as gpkg_file:
+            new_setup = SNTAccountSetup.objects.create(
+                username="test",
+                country="BE",
+                language="fr",
+                geo_json_file=UploadedFile(json_file),
+                account=self.account_1,
+                gpkg_file=UploadedFile(gpkg_file),
+            )
 
         expected_json_file_name = f"snt_account_setups/{new_setup.created_at.strftime('%Y_%m')}/{self.JSON_FILE_NAME}"
         self.assertEqual(new_setup.geo_json_file.name, expected_json_file_name)
