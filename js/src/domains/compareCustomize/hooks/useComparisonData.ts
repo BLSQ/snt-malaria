@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useGetScenarioBudget } from '../../planning/hooks/useGetScenarioBudget';
 import { BudgetCalculationResponse } from '../../planning/types/budget';
 import { ScenarioImpactMetrics, ScenarioId, toNumericId } from '../types';
+import { filterBudgetToYears } from '../utils/yearRange';
 import { useGetScenarioImpact } from './useGetScenarioImpact';
 
 type Params = {
@@ -16,7 +17,8 @@ type Params = {
 /**
  * Fetches budget and impact data for the baseline and up to two comparison
  * scenarios. Returns the resolved data indexed by numeric scenario id,
- * plus loading flags for each data category.
+ * with budgets limited to the selected years, plus loading flags for each
+ * data category.
  *
  * Impact queries are disabled until `yearFrom` is defined, which signals
  * that the effective year range has been computed upstream.
@@ -97,11 +99,18 @@ export const useComparisonData = ({
 
     const budgetsByScenarioId = useMemo(() => {
         const map = new Map<number, BudgetCalculationResponse | undefined>();
-        if (baselineNumericId) map.set(baselineNumericId, baselineBudget);
-        if (comparisonId1) map.set(comparisonId1, comparisonBudget1);
-        if (comparisonId2) map.set(comparisonId2, comparisonBudget2);
+        const inYearRange = (budget?: BudgetCalculationResponse) =>
+            yearFrom !== undefined && yearTo !== undefined
+                ? filterBudgetToYears(budget, yearFrom, yearTo)
+                : budget;
+        if (baselineNumericId)
+            map.set(baselineNumericId, inYearRange(baselineBudget));
+        if (comparisonId1) map.set(comparisonId1, inYearRange(comparisonBudget1));
+        if (comparisonId2) map.set(comparisonId2, inYearRange(comparisonBudget2));
         return map;
     }, [
+        yearFrom,
+        yearTo,
         baselineNumericId,
         comparisonId1,
         comparisonId2,
