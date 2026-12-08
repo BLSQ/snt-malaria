@@ -4,7 +4,7 @@ import chaiLogo from '../../images/partners/chai.png';
 import gatesLogo from '../../images/partners/gates.png';
 import idmLogo from '../../images/partners/idm.png';
 import pathLogo from '../../images/partners/path.png';
-import swisstphLogo from '../../images/partners/swisstph.png';
+import swisstphLogo from '../../images/partners/swisstph.svg';
 import whoLogo from '../../images/partners/who.png';
 import { MESSAGES } from '../domains/contributors/messages';
 
