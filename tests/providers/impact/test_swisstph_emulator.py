@@ -21,11 +21,11 @@ _LOAD_PATCH = "plugins.snt_malaria.providers.impact.swisstph_emulator._load_emul
 _VERSION_PATCH = "plugins.snt_malaria.providers.impact.swisstph_emulator.metadata.version"
 _INTERVENTIONS = ["IG2", "PBO", "STD", "SMC", "PMC", "RTSS", "IRS"]
 _EIR_FACTORS = {"EIR_lci": 0.5, "EIR_mean": 1.0, "EIR_uci": 1.5}
-_AVERTED_TARGETS = [
-    {"output": "incidence", "averted": "averted"},
-    {"output": "uncomplicated", "averted": "averted"},
-    {"output": "severe", "averted": "averted"},
-    {"output": "prevalence", "averted": "reduction"},
+_TARGETS = [
+    {"output": "prevalence", "averted": ""},
+    {"output": "incidence", "averted": ""},
+    {"output": "uncomplicated", "averted": ""},
+    {"output": "severe", "averted": ""},
 ]
 
 
@@ -38,7 +38,7 @@ class FakeEmulator:
         self.districts = ["garoua 1", "garoua 2"]
         self.interventions = _INTERVENTIONS
         self.meta = {
-            "targets": targets if targets is not None else _AVERTED_TARGETS,
+            "targets": targets if targets is not None else _TARGETS,
             "years": [2026, 2027, 2028, 2029, 2030],
             "age_groups": ["0-5", "5-10", "0-100"],
         }
@@ -98,15 +98,15 @@ class SwissTPHEmulatorConfigTests(SimpleTestCase):
         ):
             SwissTPHEmulatorImpactProvider(config_id=0, config={}, secret="")
 
-    def test_bundle_without_population_or_case_outputs_raises_incomplete_config(self):
+    def test_bundle_without_uncomplicated_or_severe_outputs_raises_incomplete_config(self):
         prevalence_only = FakeEmulator(targets=[{"output": "prevalence"}, {"output": "incidence"}])
         with self.assertRaises(IncompleteConfigError):
             _build_provider(emulator=prevalence_only)
 
     def test_configured_bundle_is_loaded(self):
         with patch(_LOAD_PATCH, return_value=(FakeEmulator(), _norm_name)) as load:
-            SwissTPHEmulatorImpactProvider(config_id=0, config={"bundle": "v8_av"}, secret="")
-        load.assert_called_once_with("v8_av")
+            SwissTPHEmulatorImpactProvider(config_id=0, config={"bundle": "prev_incid_cases_v2"}, secret="")
+        load.assert_called_once_with("prev_incid_cases_v2")
 
     def test_coverage_for_unknown_intervention_raises_incomplete_config(self):
         with self.assertRaises(IncompleteConfigError):
@@ -129,7 +129,7 @@ class SwissTPHEmulatorMetadataTests(SimpleTestCase):
         self.assertEqual(self.provider.get_age_groups(), ["0-100", "0-5", "5-10"])
 
     def test_meta_annotates_case_metrics_as_all_cases(self):
-        with patch(_VERSION_PATCH, return_value="0.1.0"):
+        with patch(_VERSION_PATCH, return_value="1.2.0"):
             annotations = self.provider.get_meta().metric_annotations
 
         self.assertEqual(
@@ -141,12 +141,12 @@ class SwissTPHEmulatorMetadataTests(SimpleTestCase):
         )
 
     def test_meta_reports_the_installed_emulator_version(self):
-        with patch(_VERSION_PATCH, return_value="0.1.0") as version:
+        with patch(_VERSION_PATCH, return_value="1.2.0") as version:
             meta = self.provider.get_meta()
 
         version.assert_called_once_with("cmr-emulator")
         self.assertEqual(meta.provider_key, "swisstph_emulator")
-        self.assertEqual(meta.version, "0.1.0")
+        self.assertEqual(meta.version, "1.2.0")
 
     def test_available_impact_refs_are_emulator_interventions_plus_cm(self):
         refs = [option.ref for option in self.provider.get_available_impact_refs()]
