@@ -4,7 +4,6 @@ import { useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
 import { ColorDot } from '../../../components/ColorDot';
 import { MESSAGES } from '../../messages';
-import { ScenarioDisplay } from '../types';
 
 const DOT_SIZE = 10;
 
@@ -17,15 +16,21 @@ const styles = {
     },
 } satisfies SxStyles;
 
-type Props = {
-    scenarios: ScenarioDisplay[];
-    deployedScenarioIds: Set<number>;
+export type ScenarioDot = {
+    id: number;
+    label: string;
+    /** Without a colour the dot is an empty ring. */
+    color?: string;
 };
 
-export const ScenarioDots: FC<Props> = ({ scenarios, deployedScenarioIds }) => {
+type Props = {
+    scenarios: ScenarioDot[];
+};
+
+export const ScenarioDots: FC<Props> = ({ scenarios }) => {
     const { formatMessage } = useSafeIntl();
-    const deployedScenarioLabels = scenarios
-        .filter(scenario => deployedScenarioIds.has(scenario.id))
+    const colouredScenarioLabels = scenarios
+        .filter(scenario => scenario.color)
         .map(scenario => scenario.label)
         .join(', ');
 
@@ -35,7 +40,7 @@ export const ScenarioDots: FC<Props> = ({ scenarios, deployedScenarioIds }) => {
             role="img"
             aria-label={formatMessage(
                 MESSAGES.interventionPlanDeployedInScenarios,
-                { scenarios: deployedScenarioLabels },
+                { scenarios: colouredScenarioLabels },
             )}
             sx={styles.dots}
         >
@@ -43,11 +48,7 @@ export const ScenarioDots: FC<Props> = ({ scenarios, deployedScenarioIds }) => {
                 <ColorDot
                     key={scenario.id}
                     size={DOT_SIZE}
-                    color={
-                        deployedScenarioIds.has(scenario.id)
-                            ? scenario.color
-                            : undefined
-                    }
+                    color={scenario.color}
                 />
             ))}
         </Box>

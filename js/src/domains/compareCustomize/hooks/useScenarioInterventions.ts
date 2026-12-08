@@ -1,12 +1,9 @@
 import { useMemo, useState } from 'react';
+import { InterventionOptionGroup } from '../../../components/InterventionSelect';
+import { ALL_INTERVENTIONS_ID } from '../../../constants/shared';
 import { useGetInterventionCategories } from '../../interventions/hooks/useGetInterventionCategories';
 import { useGetInterventionAssignments } from '../../planning/hooks/useGetInterventionAssignments';
-import {
-    InterventionPlanOptionGroup,
-    ScenarioId,
-    toNumericId,
-} from '../types';
-import { ALL_INTERVENTIONS_ID } from '../utils/constants';
+import { ScenarioId, toNumericId } from '../types';
 
 type Params = {
     baselineScenarioId: ScenarioId;
@@ -64,20 +61,17 @@ export const useScenarioInterventions = ({
     ]);
 
     const interventionGroups = useMemo(
-        (): InterventionPlanOptionGroup[] =>
+        (): InterventionOptionGroup[] =>
             (categories ?? [])
                 .map(category => ({
                     id: category.id,
                     label: category.name,
-                    options: category.interventions.flatMap(
-                        ({ id, short_name }) => {
-                            const scenarioIds =
-                                scenarioIdsByInterventionId.get(id);
-                            return scenarioIds
-                                ? [{ id, label: short_name, scenarioIds }]
-                                : [];
-                        },
-                    ),
+                    options: category.interventions
+                        .filter(({ id }) => scenarioIdsByInterventionId.has(id))
+                        .map(({ id, short_name }) => ({
+                            id,
+                            label: short_name,
+                        })),
                 }))
                 .filter(group => group.options.length > 0),
         [categories, scenarioIdsByInterventionId],
@@ -90,6 +84,7 @@ export const useScenarioInterventions = ({
             ? selectedInterventionId
             : ALL_INTERVENTIONS_ID,
         interventionGroups,
+        scenarioIdsByInterventionId,
         handleInterventionSelect: setSelectedInterventionId,
     };
 };

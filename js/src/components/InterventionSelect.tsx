@@ -1,97 +1,117 @@
-import React, { FunctionComponent, useMemo } from 'react';
+import React, { FC, ReactNode, useCallback } from 'react';
+import Box from '@mui/material/Box/Box';
+import ListSubheader from '@mui/material/ListSubheader/ListSubheader';
 import MenuItem from '@mui/material/MenuItem/MenuItem';
-import Select from '@mui/material/Select/Select';
-import Typography from '@mui/material/Typography/Typography';
-import { IntlMessage, useSafeIntl } from 'bluesquare-components';
+import Select, { SelectProps } from '@mui/material/Select/Select';
+import { SelectChangeEvent } from '@mui/material/Select/SelectInput';
+import { useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
-import { Intervention } from '../domains/interventions/types';
+import { ALL_INTERVENTIONS_ID } from '../constants/shared';
 import { MESSAGES } from '../domains/messages';
-import { sortByStringProp } from '../domains/planning/libs/list-utils';
+import { OPTION_MENU_MIN_WIDTH, optionMenuStyles } from './optionMenuStyles';
 
-const styles: SxStyles = {
-    select: {
-        minWidth: 120,
-        '& .MuiSelect-select': { padding: '8px 12px' },
-        backgroundColor: 'white',
-        borderRadius: 1,
-        height: '36px',
-        '& .MuiOutlinedInput-notchedOutline': {
-            border: 0,
-        },
-    },
+export type InterventionOption = { id: number; label: string };
+
+export type InterventionOptionGroup = {
+    id: number;
+    label: string;
+    options: InterventionOption[];
 };
 
 type Props = {
-    interventions: Intervention[] | undefined;
-    selectedInterventionId: number | undefined;
-    showAllOption?: boolean;
-    showNoneOption?: boolean;
-    onInterventionSelect: (interventionId: number) => unknown;
-    placeholder?: IntlMessage;
+    value: number;
+    groups: InterventionOptionGroup[];
+    disabled?: boolean;
+    onChange: (value: number) => void;
+    /** Rendered after each option's label, also in the selected value. */
+    renderOptionTail?: (option: InterventionOption) => ReactNode;
 };
-export const InterventionSelect: FunctionComponent<Props> = ({
-    interventions,
-    selectedInterventionId,
-    showAllOption = true,
-    showNoneOption = false,
-    onInterventionSelect,
-    placeholder,
+
+const styles = {
+    select: {
+        width: 240,
+        '& .MuiSelect-select': {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+        },
+    },
+    label: {
+        flexGrow: 1,
+        minWidth: 0,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    paper: {
+        ...optionMenuStyles.paper,
+        width: OPTION_MENU_MIN_WIDTH,
+        maxHeight: 520,
+    },
+    option: {
+        ...optionMenuStyles.option,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1.5,
+        '&.Mui-selected': {
+            color: 'primary.main',
+        },
+    },
+} satisfies SxStyles;
+
+const menuProps: SelectProps['MenuProps'] = {
+    slotProps: { paper: { sx: styles.paper } },
+    MenuListProps: { sx: optionMenuStyles.list },
+};
+
+export const InterventionSelect: FC<Props> = ({
+    value,
+    groups,
+    disabled = false,
+    onChange,
+    renderOptionTail,
 }) => {
     const { formatMessage } = useSafeIntl();
 
-    const handleSelectedPlanChange = event => {
-        onInterventionSelect(event.target.value ?? 0);
-    };
-
-    const sortedInterventions = useMemo(
-        () => (interventions ? sortByStringProp(interventions, 'name') : []),
-        [interventions],
+    const handleChange = useCallback(
+        (event: SelectChangeEvent<number>) =>
+            onChange(Number(event.target.value)),
+        [onChange],
     );
 
-    const selectStyles = useMemo(
-        () =>
-            selectedInterventionId
-                ? styles.select
-                : { ...styles.select, color: 'text.secondary' },
-        [selectedInterventionId],
-    );
-
-    return sortedInterventions && sortedInterventions.length > 0 ? (
+    return (
         <Select
-            value={selectedInterventionId ?? ''}
-            onChange={handleSelectedPlanChange}
-            displayEmpty
-            sx={selectStyles}
+            size="small"
+            value={value}
+            onChange={handleChange}
+            disabled={disabled}
+            sx={styles.select}
+            MenuProps={menuProps}
         >
-            {placeholder && (
-                <MenuItem value={''} sx={{ color: 'text.secondary' }}>
-                    {formatMessage(placeholder)}
-                </MenuItem>
-            )}
-            {showAllOption && sortedInterventions.length > 1 && (
-                <MenuItem value={0}>
-                    <Typography variant="body2">
-                        {formatMessage(MESSAGES.allInterventions)}
-                    </Typography>
-                </MenuItem>
-            )}
-            {sortedInterventions &&
-                sortedInterventions.map(intervention => {
-                    return (
-                        <MenuItem key={intervention.id} value={intervention.id}>
-                            <Typography variant="body2">
-                                {intervention.short_name}
-                            </Typography>
-                        </MenuItem>
-                    );
-                })}
-            {showNoneOption && (
-                <MenuItem value={-1}>
-                    <Typography variant="body2">
-                        {formatMessage(MESSAGES.none)}
-                    </Typography>
-                </MenuItem>
-            )}
+            <MenuItem value={ALL_INTERVENTIONS_ID} sx={styles.option}>
+                {formatMessage(MESSAGES.allInterventions)}
+            </MenuItem>
+            {groups.map(group => [
+                <ListSubheader
+                    key={`group-${group.id}`}
+                    sx={optionMenuStyles.groupLabel}
+                >
+                    {group.label}
+                </ListSubheader>,
+                ...group.options.map(option => (
+                    <MenuItem
+                        key={option.id}
+                        value={option.id}
+                        title={option.label}
+                        sx={styles.option}
+                    >
+                        <Box component="span" sx={styles.label}>
+                            {option.label}
+                        </Box>
+                        {renderOptionTail?.(option)}
+                    </MenuItem>
+                )),
+            ])}
         </Select>
-    ) : null;
+    );
 };

@@ -1,8 +1,8 @@
+import { ALL_INTERVENTIONS_ID } from '../../../constants/shared';
 import { Intervention } from '../../interventions/types';
 import { getColorRange } from '../../planning/libs/color-utils';
 import { InterventionPlan } from '../../planning/types/interventionAssignments';
 import { getInterventionGroupShades } from './colors';
-import { ALL_INTERVENTIONS_ID } from './constants';
 
 export interface InterventionGroup {
     color: string;

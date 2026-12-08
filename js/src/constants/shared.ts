@@ -9,3 +9,5 @@ export const DataLayerYearOptions = getYears(
     DATA_LAYER_FUTURE_YEARS,
     true,
 ).map(year => ({ label: year.toString(), value: year }));
+
+export const ALL_INTERVENTIONS_ID = 0;

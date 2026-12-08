@@ -1,18 +1,23 @@
-import React, { FC } from 'react';
+import React, { FC, useCallback } from 'react';
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import Box from '@mui/material/Box/Box';
 import { useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
+import {
+    InterventionOption,
+    InterventionOptionGroup,
+    InterventionSelect,
+} from '../../../components/InterventionSelect';
 import { WidgetCard } from '../../../components/WidgetCard';
 import { MESSAGES } from '../../messages';
 import { useComparisonDataContext } from '../ComparisonDataContext';
-import { InterventionPlanOptionGroup } from '../types';
-import { InterventionPlanSelect } from './InterventionPlanSelect';
 import { InterventionPlanMap } from './maps/InterventionPlanMap';
+import { ScenarioDots } from './ScenarioDots';
 
 type Props = {
     selectedInterventionId: number;
-    interventionGroups: InterventionPlanOptionGroup[];
+    interventionGroups: InterventionOptionGroup[];
+    scenarioIdsByInterventionId: Map<number, Set<number>>;
     onInterventionSelect: (value: number) => void;
 };
 
@@ -32,10 +37,31 @@ const styles = {
 export const InterventionMaps: FC<Props> = ({
     selectedInterventionId,
     interventionGroups,
+    scenarioIdsByInterventionId,
     onInterventionSelect,
 }) => {
     const { scenarios } = useComparisonDataContext();
     const { formatMessage } = useSafeIntl();
+
+    const renderScenarioDots = useCallback(
+        ({ id }: InterventionOption) => {
+            const deployedScenarioIds = scenarioIdsByInterventionId.get(id);
+            return (
+                <ScenarioDots
+                    scenarios={scenarios.map(
+                        ({ id: scenarioId, label, color }) => ({
+                            id: scenarioId,
+                            label,
+                            color: deployedScenarioIds?.has(scenarioId)
+                                ? color
+                                : undefined,
+                        }),
+                    )}
+                />
+            );
+        },
+        [scenarios, scenarioIdsByInterventionId],
+    );
 
     return (
         <Box sx={styles.mapCardWrapper}>
@@ -43,12 +69,12 @@ export const InterventionMaps: FC<Props> = ({
                 title={formatMessage(MESSAGES.interventionPlanTitle)}
                 icon={AccountTreeOutlinedIcon}
                 actions={
-                    <InterventionPlanSelect
+                    <InterventionSelect
                         value={selectedInterventionId}
                         groups={interventionGroups}
-                        scenarios={scenarios}
                         disabled={!interventionGroups.length}
                         onChange={onInterventionSelect}
+                        renderOptionTail={renderScenarioDots}
                     />
                 }
                 bodySx={{ flex: 1, minHeight: 0 }}
