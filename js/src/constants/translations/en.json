@@ -6,8 +6,6 @@
     "iaso.snt_malaria.compareCustomize.impactDifferenceMetricOrgUnitCost": "Cost",
     "iaso.snt_malaria.compareCustomize.impactDifferenceMetricPrevalenceRate": "Prevalence rate",
     "iaso.snt_malaria.compareCustomize.impactDifferencesSelectComparison": "Select at least two scenarios to compare impact differences",
-    "iaso.snt_malaria.compareCustomize.impactDifferencesSharedScale": "Shared scale",
-    "iaso.snt_malaria.compareCustomize.impactDifferencesSharedScaleTooltip": "Use one scale across all scenarios, or only between the two current ones.",
     "iaso.snt_malaria.compareCustomize.impactDifferencesTitle": "Impact differences",
     "iaso.snt_malaria.compareCustomize.yearlyPrevalenceTitle": "Yearly Prevalence Rate",
     "iaso.snt_malaria.compareCustomize.yearlyMetricTitle": "{metric} per year",

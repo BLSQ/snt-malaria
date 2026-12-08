@@ -536,15 +536,6 @@ export const MESSAGES = defineMessages({
         defaultMessage:
             'Select at least two scenarios to compare impact differences',
     },
-    impactDifferencesSharedScale: {
-        id: 'iaso.snt_malaria.compareCustomize.impactDifferencesSharedScale',
-        defaultMessage: 'Shared scale',
-    },
-    impactDifferencesSharedScaleTooltip: {
-        id: 'iaso.snt_malaria.compareCustomize.impactDifferencesSharedScaleTooltip',
-        defaultMessage:
-            'Use one scale across all scenarios, or only between the two current ones.',
-    },
     impactDifferencesTitle: {
         id: 'iaso.snt_malaria.compareCustomize.impactDifferencesTitle',
         defaultMessage: 'Impact differences',
