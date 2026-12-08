@@ -51,7 +51,6 @@ export const MetricsSummary: FC = () => {
         impactsByScenarioId,
         isBudgetLoading,
         isImpactLoading,
-        targetYear,
         isSingleYear,
         providerMeta,
         deltaMode,
@@ -59,17 +58,9 @@ export const MetricsSummary: FC = () => {
     const metricAnnotations = providerMeta?.metric_annotations;
     const { formatMessage } = useSafeIntl();
 
-    const baselineId = scenarios[0]?.id;
     const isRelative = deltaMode === 'relative';
     const countDelta = isRelative ? RELATIVE_DELTA : ABSOLUTE_COUNT_DELTA;
     const prevalenceDelta = isRelative ? RELATIVE_DELTA : ABSOLUTE_RATE_DELTA;
-
-    const baselineTargetYearData = useMemo(() => {
-        if (baselineId === undefined || targetYear === undefined)
-            return undefined;
-        const impact = impactsByScenarioId.get(baselineId);
-        return impact?.by_year?.find(yr => yr.year === targetYear);
-    }, [baselineId, targetYear, impactsByScenarioId]);
 
     const casesEntries = useMemo(
         () =>
@@ -134,23 +125,6 @@ export const MetricsSummary: FC = () => {
         [budgetsByScenarioId],
     );
 
-    const targetYearSubtext = (
-        metricField: 'number_cases' | 'number_severe_cases' | 'prevalence_rate',
-        formatter: (v: number) => string,
-    ) => {
-        if (isSingleYear || !targetYear || !baselineTargetYearData)
-            return undefined;
-        const metricValue = baselineTargetYearData[metricField]?.value;
-        return (
-            <Typography variant="caption" sx={styles.subtext}>
-                {formatMessage(MESSAGES.impactTargetLabel, {
-                    year: targetYear,
-                    value: metricValue != null ? formatter(metricValue) : '-',
-                })}
-            </Typography>
-        );
-    };
-
     return (
         <Grid container spacing={1}>
             <MetricCard
@@ -160,7 +134,6 @@ export const MetricsSummary: FC = () => {
                 entries={casesEntries}
                 keyPrefix="cases"
                 tooltip={metricAnnotations?.number_cases}
-                subtext={targetYearSubtext('number_cases', formatBigNumber)}
             />
             <MetricCard
                 title={formatMessage(MESSAGES.impactSevereCases)}
@@ -169,10 +142,6 @@ export const MetricsSummary: FC = () => {
                 entries={severeCasesEntries}
                 keyPrefix="severe"
                 tooltip={metricAnnotations?.number_severe_cases}
-                subtext={targetYearSubtext(
-                    'number_severe_cases',
-                    formatBigNumber,
-                )}
             />
             {isSingleYear ? (
                 <MetricCard
@@ -191,10 +160,6 @@ export const MetricsSummary: FC = () => {
                     entries={pfprEntries}
                     keyPrefix="pfpr"
                     tooltip={metricAnnotations?.prevalence_rate}
-                    subtext={targetYearSubtext(
-                        'prevalence_rate',
-                        formatPercentValue,
-                    )}
                 />
             )}
             <MetricCard
