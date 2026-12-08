@@ -312,7 +312,7 @@ class ScenarioRuleAPITestCase(ScenarioRulesTestBase):
         }
         self.client.force_authenticate(user=self.user_with_full_perm)
         response = self.client.patch(f"{self.BASE_URL}{self.scenario_rule_1.id}/", payload)
-        new_rule = self.assertJSONResponse(response, status.HTTP_200_OK)
+        self.assertJSONResponse(response, status.HTTP_200_OK)
 
         self.scenario_rule_1.refresh_from_db()
         # checking simple attributes

@@ -253,7 +253,6 @@ class BudgetAPITestCase(SNTMalariaAPITestCase):
         result = self.assertJSONResponse(response, status.HTTP_200_OK)
 
         inflation_rate = float(self.budget_settings.inflation_rate)  # 0.03
-        base_unit_cost = 2.5  # unit_cost of the SMC cost line created in setUp
         start_year = self.scenario.start_year  # 2025
         end_year = self.scenario.end_year  # 2028
 

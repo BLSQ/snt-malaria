@@ -203,7 +203,7 @@ class MetricsImporter:
 
                 self.metric_type_scales[metric_type.code] = row["SCALE"]
                 metric_types[metric_type.code] = metric_type
-            except Exception as e:
+            except Exception:
                 self.stdout_write(f"ERROR: Error creating MetricType: {row['LABEL']}")
 
         created_metrics = MetricType.objects.bulk_create(to_create)
@@ -251,7 +251,7 @@ class MetricsImporter:
                 )
                 self.stdout_write(f"Created Population MetricType: {metric_type.name}")
                 pop_metric_types[col] = metric_type
-            except Exception as e:
+            except Exception:
                 self.stdout_write(f"ERROR: Error creating Population MetricType: {col}")
 
         pop_dataset_file.seek(0)
