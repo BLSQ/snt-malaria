@@ -7,7 +7,6 @@ from iaso.models.data_source import DataSource, SourceVersion
 from iaso.models.project import Project
 from plugins.snt_malaria.api.scenarios.utils import (
     _build_intervention_groups,
-    _get_dispersed_color,
     create_rules_from_import,
     duplicate_rules,
     get_intervention_column,
@@ -18,6 +17,7 @@ from plugins.snt_malaria.models import (
     Scenario,
     ScenarioRule,
 )
+from plugins.snt_malaria.services.scenario_rules import DISPERSED_COLOR_ORDER, dispersed_color
 from plugins.snt_malaria.tests.common_base import SNTMalariaTestCase
 
 
@@ -499,13 +499,11 @@ class CreateRulesFromImportTestCase(SNTMalariaTestCase):
 class GetDispersedColorTestCase(SNTMalariaTestCase):
     def test_returns_valid_hex(self):
         for i in range(10):
-            color = _get_dispersed_color(i)
+            color = dispersed_color(i)
             self.assertTrue(color.startswith("#"))
             self.assertEqual(len(color), 7)
 
     def test_wraps_around(self):
-        from plugins.snt_malaria.api.scenarios.utils import DISPERSED_COLOR_ORDER
-
-        color_0 = _get_dispersed_color(0)
-        color_wrap = _get_dispersed_color(len(DISPERSED_COLOR_ORDER))
+        color_0 = dispersed_color(0)
+        color_wrap = dispersed_color(len(DISPERSED_COLOR_ORDER))
         self.assertEqual(color_0, color_wrap)

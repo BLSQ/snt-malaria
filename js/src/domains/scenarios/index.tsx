@@ -22,6 +22,7 @@ import * as Permission from '../../constants/permissions';
 import { baseUrls } from '../../constants/urls';
 import { MESSAGES } from '../messages';
 import { ImportScenarioModal } from './components/ImportScenario';
+import { OptimizeForBudgetModal } from './components/OptimizeForBudgetModal';
 import { ScenarioComponent } from './components/Scenario';
 import { CreateScenarioModal } from './components/ScenarioModal';
 import { useGetScenarios } from './hooks/useGetScenarios';
@@ -85,6 +86,10 @@ export const Scenarios: FC = () => {
                         ]}
                     >
                         <Box sx={styles.buttonsBox}>
+                            <OptimizeForBudgetModal
+                                onOptimized={redirectToScenario}
+                                iconProps={{}}
+                            />
                             <CreateScenarioModal
                                 onClose={redirectToScenario}
                                 iconProps={{}}

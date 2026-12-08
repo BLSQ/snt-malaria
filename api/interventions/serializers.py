@@ -24,12 +24,14 @@ class InterventionSerializer(serializers.ModelSerializer):
             "intervention_category",
             "target_population",
             "grant",
+            "impact_ref",
             "created_at",
             "updated_at",
         ]
         read_only_fields = [
             "id",
             "target_population",
+            "impact_ref",
             "grant",
             "created_at",
             "updated_at",
