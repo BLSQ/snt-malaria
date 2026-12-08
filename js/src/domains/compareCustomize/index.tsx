@@ -84,12 +84,13 @@ export const CompareCustomize: FC = () => {
 
     const {
         selectedInterventionId,
-        interventionOptions,
-        hasInterventions,
+        interventionGroups,
+        scenarioIdsByInterventionId,
         handleInterventionSelect,
     } = useScenarioInterventions({
         baselineScenarioId,
         comparisonScenarioIds,
+        orgUnitIds: selectedOrgUnitIds,
     });
 
     const displayScenarios: ScenarioDisplay[] = useMemo(() => {
@@ -304,11 +305,11 @@ export const CompareCustomize: FC = () => {
                                                 selectedInterventionId={
                                                     selectedInterventionId
                                                 }
-                                                interventionOptions={
-                                                    interventionOptions
+                                                interventionGroups={
+                                                    interventionGroups
                                                 }
-                                                hasInterventions={
-                                                    hasInterventions
+                                                scenarioIdsByInterventionId={
+                                                    scenarioIdsByInterventionId
                                                 }
                                                 onInterventionSelect={
                                                     handleInterventionSelect

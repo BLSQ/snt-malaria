@@ -32,6 +32,7 @@
     "iaso.snt_malaria.label.interventionList.addToPlan": "Add to plan",
     "iaso.snt_malaria.label.interventionList.selectDistrictsMessage": "Select districts in the map above and add them to the list",
     "iaso.snt_malaria.label.interventionList.tableNoContent": "Intervention and their districts will appear here.",
+    "iaso.snt_malaria.label.interventionPlanDeployedInScenarios": "Deployed in {scenarios}",
     "iaso.snt_malaria.label.interventionPlanTitle": "Intervention plan",
     "iaso.snt_malaria.label.layers": "Layers",
     "iaso.snt_malaria.label.national": "National",

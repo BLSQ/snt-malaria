@@ -32,6 +32,7 @@
     "iaso.snt_malaria.label.interventionList.addToPlan": "Ajouter au plan",
     "iaso.snt_malaria.label.interventionList.selectDistrictsMessage": "Sélectionnez les districts sur la carte ci-dessus et ajoutez-les à la liste",
     "iaso.snt_malaria.label.interventionList.tableNoContent": "Les interventions et leurs districts apparaîtront ici",
+    "iaso.snt_malaria.label.interventionPlanDeployedInScenarios": "Déployée dans {scenarios}",
     "iaso.snt_malaria.label.interventionPlanTitle": "Plan d'intervention",
     "iaso.snt_malaria.label.layers": "Couches",
     "iaso.snt_malaria.label.national": "National",
