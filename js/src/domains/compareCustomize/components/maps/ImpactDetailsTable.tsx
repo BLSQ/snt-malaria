@@ -6,11 +6,12 @@ import { SxStyles } from 'Iaso/types/general';
 import { ColorDot } from '../../../../components/ColorDot';
 import { Side } from '../../../../components/hoverCard/HoverCard';
 import { overrideColors } from '../../../../constants/overrideColors';
+import { useGetBudgetSettings } from '../../../../hooks/useGetBudgetSettings';
 import { MESSAGES } from '../../../messages';
-import { MetricKey, ScenarioDisplay } from '../../types';
+import { DeltaMode, MetricKey, ScenarioDisplay } from '../../types';
 import {
+    useBareMetricFormatters,
     useMetricConfig,
-    useMetricValuesFormatter,
 } from '../../utils/metricConfig';
 import { OrgUnitImpactRow } from '../../utils/orgUnitImpactTable';
 import { ChangePill } from './ChangePill';
@@ -27,9 +28,8 @@ const styles = {
     },
     grid: {
         display: 'grid',
-        gridTemplateColumns:
-            'minmax(0, 1fr) minmax(66px, auto) minmax(66px, auto) 58px',
-        gap: '6px',
+        gridTemplateColumns: 'minmax(0, 1fr) repeat(3, minmax(64px, auto))',
+        gap: '8px',
         alignItems: 'center',
         padding: '0 6px',
     },
@@ -84,6 +84,7 @@ type Props = {
     /** Undefined for the baseline's own values only. */
     scenario?: ScenarioDisplay;
     highlightedMetric?: MetricKey;
+    deltaMode: DeltaMode;
     side: Side;
 };
 
@@ -92,11 +93,18 @@ export const ImpactDetailsTable: FC<Props> = ({
     baseline,
     scenario,
     highlightedMetric,
+    deltaMode,
     side,
 }) => {
     const { formatMessage } = useSafeIntl();
     const metricConfig = useMetricConfig();
-    const formatMetricValue = useMetricValuesFormatter();
+    const { formatValue, formatChange } = useBareMetricFormatters();
+    const { data: budgetSettings } = useGetBudgetSettings();
+    const currencyCode = budgetSettings?.local_currency;
+    const getMetricLabel = (metric: MetricKey) =>
+        metric === MetricKey.OrgUnitTotalCost && currencyCode
+            ? `${metricConfig[metric].shortLabel} (${currencyCode})`
+            : metricConfig[metric].shortLabel;
     const tableStyles = [styles.table, side.up && styles.upwardsTable];
     const gridStyles = [styles.grid, !scenario && styles.baselineOnlyGrid];
 
@@ -119,7 +127,7 @@ export const ImpactDetailsTable: FC<Props> = ({
             component="span"
             sx={[styles.value, isLead && styles.leadValue]}
         >
-            {value === undefined ? '–' : formatMetricValue(metric, value)}
+            {value === undefined ? '–' : formatValue(metric, value)}
         </Typography>
     );
 
@@ -130,6 +138,11 @@ export const ImpactDetailsTable: FC<Props> = ({
                     baseline={row.baseline}
                     comparison={row.scenario}
                     positiveIsGreen={metricConfig[row.metric].positiveIsGreen}
+                    formatAbsoluteChange={
+                        deltaMode === 'absolute'
+                            ? change => formatChange(row.metric, change)
+                            : undefined
+                    }
                     dense
                 />
             )}
@@ -185,7 +198,7 @@ export const ImpactDetailsTable: FC<Props> = ({
                     ]}
                 >
                     <Typography variant="caption" color="text.secondary" noWrap>
-                        {metricConfig[row.metric].label}
+                        {getMetricLabel(row.metric)}
                     </Typography>
                     {renderValue(row.metric, row.baseline, !scenario)}
                     {scenario && (

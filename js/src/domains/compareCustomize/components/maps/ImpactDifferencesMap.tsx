@@ -19,8 +19,8 @@ import {
     computeOrgUnitImpactComparisons,
     getDeltaCell,
 } from '../../utils/divergingScale';
-import { OrgUnitComparison } from '../../utils/impactCalculations';
-import { useMetricConfig } from '../../utils/metricConfig';
+import { getChange, OrgUnitComparison } from '../../utils/impactCalculations';
+import { MetricConfig, useMetricConfig } from '../../utils/metricConfig';
 import { ImpactDifferenceTooltipBody } from './ImpactDifferenceTooltipBody';
 import { LabelChip } from './LabelChip';
 import { PlanTag } from './PlanTag';
@@ -68,6 +68,11 @@ type Props = {
     selectedMetric: MetricKey;
 };
 
+const RELATIVE_DELTA_FORMAT = {
+    style: 'percent',
+    maximumFractionDigits: 0,
+} satisfies MetricConfig['format'];
+
 /**
  * Diverging choropleth of per-org-unit deltas between the baseline scenario and a selected comparison.
  * Color direction follows `MetricConfig.positiveIsGreen`; for "lower is better" metrics
@@ -80,6 +85,7 @@ export const ImpactDifferencesMap: FC<Props> = ({ selectedMetric }) => {
         impactsByScenarioId,
         budgetsByScenarioId,
         selectedOrgUnitIds,
+        deltaMode,
     } = useComparisonDataContext();
     const { data: accountSettings } = useGetAccountSettings();
     const interventionTypeId = accountSettings?.intervention_org_unit_type_id;
@@ -91,6 +97,13 @@ export const ImpactDifferencesMap: FC<Props> = ({ selectedMetric }) => {
     const { formatMessage } = intl;
     const config = useMetricConfig();
     const metricConfig = config[selectedMetric];
+    const deltaConfig = useMemo(
+        (): MetricConfig =>
+            deltaMode === 'relative'
+                ? { ...metricConfig, format: RELATIVE_DELTA_FORMAT }
+                : metricConfig,
+        [deltaMode, metricConfig],
+    );
 
     const comparisonScenarios = useMemo(
         () => scenarios.filter(s => s.id !== baselineScenarioId),
@@ -169,18 +182,18 @@ export const ImpactDifferencesMap: FC<Props> = ({ selectedMetric }) => {
             new Map(
                 Array.from(
                     comparisonsByScenarioId,
-                    ([scenarioId, comparisons]) => [
-                        scenarioId,
-                        new Map(
-                            Array.from(comparisons, ([orgUnitId, values]) => [
-                                orgUnitId,
-                                values.comparison - values.baseline,
-                            ]),
-                        ),
-                    ],
+                    ([scenarioId, comparisons]) => {
+                        const deltas = new Map<number, number>();
+                        comparisons.forEach((values, orgUnitId) => {
+                            const change = getChange(values, deltaMode);
+                            if (change !== undefined)
+                                deltas.set(orgUnitId, change);
+                        });
+                        return [scenarioId, deltas];
+                    },
                 ),
             ),
-        [comparisonsByScenarioId],
+        [comparisonsByScenarioId, deltaMode],
     );
 
     const deltaMap = useMemo(
@@ -198,8 +211,8 @@ export const ImpactDifferencesMap: FC<Props> = ({ selectedMetric }) => {
                   Array.from(m.values()),
               )
             : Array.from(deltaMap.values());
-        return buildDivergingScale(intl, metricConfig, allDeltas);
-    }, [deltaMapsByScenarioId, deltaMap, useSharedScale, intl, metricConfig]);
+        return buildDivergingScale(intl, deltaConfig, allDeltas);
+    }, [deltaMapsByScenarioId, deltaMap, useSharedScale, intl, deltaConfig]);
 
     const legendConfig = useMemo(
         () =>
@@ -219,8 +232,8 @@ export const ImpactDifferencesMap: FC<Props> = ({ selectedMetric }) => {
 
     const getOrgUnitMapMisc = useCallback(
         (orgUnitId: number) =>
-            getDeltaCell(intl, metricConfig, deltaMap.get(orgUnitId), scale),
-        [deltaMap, scale, intl, metricConfig],
+            getDeltaCell(intl, deltaConfig, deltaMap.get(orgUnitId), scale),
+        [deltaMap, scale, intl, deltaConfig],
     );
 
     const baselineScenario = scenarios.find(s => s.id === baselineScenarioId);
@@ -277,6 +290,7 @@ export const ImpactDifferencesMap: FC<Props> = ({ selectedMetric }) => {
             [
                 selectedComparisonId ?? 'none',
                 selectedMetric,
+                deltaMode,
                 deltaMap.size,
                 useSharedScale ? 'shared' : 'local',
                 scale.domain.join(','),
@@ -284,6 +298,7 @@ export const ImpactDifferencesMap: FC<Props> = ({ selectedMetric }) => {
         [
             selectedComparisonId,
             selectedMetric,
+            deltaMode,
             deltaMap.size,
             useSharedScale,
             scale.domain,

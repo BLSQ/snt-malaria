@@ -3,6 +3,7 @@ import { green, red } from '@mui/material/colors';
 import Typography from '@mui/material/Typography/Typography';
 import { useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
+import { getChange } from '../../utils/impactCalculations';
 
 const styles = {
     pill: {
@@ -34,18 +35,25 @@ type Props = {
     comparison: number;
     /** When true, an increase is favorable. */
     positiveIsGreen: boolean;
+    /** When set, shows the absolute change formatted with it instead of the relative change. */
+    formatAbsoluteChange?: (change: number) => string;
     dense?: boolean;
 };
 
-/** The comparison's change relative to the baseline, e.g. "+54%"; nothing when the baseline is 0. */
+/** The comparison's change from the baseline, e.g. "+54%"; nothing when a relative change is undefined. */
 export const ChangePill: FC<Props> = ({
     baseline,
     comparison,
     positiveIsGreen,
+    formatAbsoluteChange,
     dense = false,
 }) => {
     const { formatNumber } = useSafeIntl();
-    if (baseline === 0) return null;
+    const change = getChange(
+        { baseline, comparison },
+        formatAbsoluteChange ? 'absolute' : 'relative',
+    );
+    if (change === undefined) return null;
     const delta = comparison - baseline;
     const isFavorable = delta === 0 ? undefined : delta > 0 === positiveIsGreen;
     return (
@@ -59,11 +67,13 @@ export const ChangePill: FC<Props> = ({
                 isFavorable === false && styles.unfavorablePill,
             ]}
         >
-            {formatNumber(delta / Math.abs(baseline), {
-                style: 'percent',
-                maximumFractionDigits: 0,
-                signDisplay: 'exceptZero',
-            })}
+            {formatAbsoluteChange
+                ? formatAbsoluteChange(change)
+                : formatNumber(change, {
+                      style: 'percent',
+                      maximumFractionDigits: 0,
+                      signDisplay: 'exceptZero',
+                  })}
         </Typography>
     );
 };

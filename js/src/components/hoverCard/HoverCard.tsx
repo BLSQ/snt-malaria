@@ -12,6 +12,7 @@ import { MESSAGES } from '../../domains/messages';
 
 const EXPANDED_WIDTH = 340;
 const EXPANDABLE_ATTRIBUTE = 'data-hover-card-expandable';
+const VERTICAL_ONLY_ATTRIBUTE = 'data-hover-card-vertical-only';
 
 const styles = {
     card: {
@@ -31,9 +32,11 @@ const styles = {
         },
     },
     expandedCard: {
-        width: EXPANDED_WIDTH,
         borderColor: 'primary.main',
         boxShadow: `0 0 0 3px ${overrideColors.focusGlow}, 0 12px 32px rgba(31,43,61,0.2), 0 1px 3px rgba(31,43,61,0.08)`,
+    },
+    widenedCard: {
+        width: EXPANDED_WIDTH,
     },
     header: {
         display: 'flex',
@@ -143,6 +146,8 @@ type HoverCardExpansionState = {
 
 export type HoverCardExpansion = {
     title: string;
+    /** Grows the card only in height, keeping its collapsed width. */
+    verticalOnly?: boolean;
     /** Also rendered while collapsed, to measure the size the card grows to. */
     content: (state: HoverCardExpansionState) => ReactNode;
 };
@@ -153,7 +158,9 @@ export const getExpansionGrowth = (element: HTMLElement) => {
     );
     if (!collapsed) return { width: 0, height: 0 };
     return {
-        width: Math.max(0, EXPANDED_WIDTH - element.offsetWidth),
+        width: collapsed.hasAttribute(VERTICAL_ONLY_ATTRIBUTE)
+            ? 0
+            : Math.max(0, EXPANDED_WIDTH - element.offsetWidth),
         height: collapsed.scrollHeight,
     };
 };
@@ -187,7 +194,14 @@ export const HoverCard: FC<Props> = ({
     const closeLabel = formatMessage(MESSAGES.tooltipClose);
     const showsExpansion = isExpanded && expansion;
     return (
-        <Box sx={[styles.card, Boolean(showsExpansion) && styles.expandedCard]}>
+        <Box
+            sx={[
+                styles.card,
+                Boolean(showsExpansion) && styles.expandedCard,
+                Boolean(showsExpansion && !expansion.verticalOnly) &&
+                    styles.widenedCard,
+            ]}
+        >
             {(hint || expansion) && (
                 <Box
                     sx={[
@@ -269,6 +283,9 @@ export const HoverCard: FC<Props> = ({
                                     [EXPANDABLE_ATTRIBUTE]: isExpanded
                                         ? 'expanded'
                                         : 'collapsed',
+                                    ...(expansion.verticalOnly && {
+                                        [VERTICAL_ONLY_ATTRIBUTE]: '',
+                                    }),
                                 }}
                             >
                                 {expansion.content({

@@ -99,6 +99,8 @@ export type ScenarioImpactMetrics = ImpactMetrics & {
 
 export type YearMode = 'range' | 'single';
 
+export type DeltaMode = 'relative' | 'absolute';
+
 export type ScenarioYearRange = {
     scenario: ScenarioDisplay;
     yearRange: [number, number];

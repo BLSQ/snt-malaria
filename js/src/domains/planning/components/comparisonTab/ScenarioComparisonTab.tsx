@@ -183,7 +183,7 @@ export const ScenarioComparisonTab: FC<Props> = ({ header }) => {
             totalCostBySlotKey,
             value => value,
             (value: number) => formatBigNumber(value, currency),
-            { relative: true, positiveIsGreen: false },
+            { deltaMode: 'relative', positiveIsGreen: false },
         );
         return new Map(entries.map(entry => [entry.id, entry]));
     }, [slots, budgetsBySlotKey, currency]);

@@ -1,5 +1,5 @@
 import { Budget, BudgetCalculationResponse } from '../../planning/types/budget';
-import { ScenarioImpactMetrics } from '../types';
+import { DeltaMode, ScenarioImpactMetrics } from '../types';
 
 /**
  * Returns each org unit's cumulative `total_cost` summed across every year in `budget.results`.
@@ -21,6 +21,17 @@ export const getOrgUnitCumulativeCostsMap = (
 
 /** One org unit's value in the baseline and in the compared scenario. */
 export type OrgUnitComparison = { baseline: number; comparison: number };
+
+/** The comparison's change from the baseline; a relative change is undefined when the baseline is 0. */
+export const getChange = (
+    { baseline, comparison }: OrgUnitComparison,
+    deltaMode: DeltaMode,
+): number | undefined => {
+    if (deltaMode === 'absolute') return comparison - baseline;
+    return baseline === 0
+        ? undefined
+        : (comparison - baseline) / Math.abs(baseline);
+};
 
 /**
  * Per-org-unit cumulative budget costs in both scenarios, where each side's total is the sum of

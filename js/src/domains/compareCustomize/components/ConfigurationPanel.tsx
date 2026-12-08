@@ -13,9 +13,10 @@ import { SxStyles } from 'Iaso/types/general';
 import { DropdownOptions } from 'Iaso/types/utils';
 import { ColorDot } from '../../../components/ColorDot';
 import { MESSAGES } from '../../messages';
-import { ScenarioId, YearMode } from '../types';
+import { DeltaMode, ScenarioId, YearMode } from '../types';
 import { getScenarioColor } from '../utils/colors';
 import { ConfigurationPanelLayoutContext } from './ConfigurationPanelLayoutContext';
+import { DeltaModeSelection } from './DeltaModeSelection';
 import { YearSelection } from './YearSelection';
 
 type Props = {
@@ -40,6 +41,8 @@ type Props = {
     ageGroups?: string[];
     selectedAgeGroup?: string;
     onAgeGroupChange?: (_key: string, value: unknown) => void;
+    deltaMode?: DeltaMode;
+    onDeltaModeChange?: (mode: DeltaMode) => void;
     orgUnitSelector?: ReactNode;
     children?: ReactNode;
 };
@@ -168,6 +171,8 @@ export const ConfigurationPanel: FC<Props> = ({
     ageGroups,
     selectedAgeGroup,
     onAgeGroupChange,
+    deltaMode,
+    onDeltaModeChange,
     orgUnitSelector,
     children,
 }) => {
@@ -187,7 +192,8 @@ export const ConfigurationPanel: FC<Props> = ({
         (ageGroups &&
             ageGroups.length > 0 &&
             selectedAgeGroup &&
-            onAgeGroupChange);
+            onAgeGroupChange) ||
+        (deltaMode && onDeltaModeChange);
 
     return (
         <Box sx={styles.card}>
@@ -323,6 +329,12 @@ export const ConfigurationPanel: FC<Props> = ({
                                     />
                                 </Box>
                             )}
+                        {deltaMode && onDeltaModeChange && (
+                            <DeltaModeSelection
+                                deltaMode={deltaMode}
+                                onDeltaModeChange={onDeltaModeChange}
+                            />
+                        )}
                     </Box>
                 )}
                 {orgUnitSelector && (

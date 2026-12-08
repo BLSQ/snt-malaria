@@ -11,6 +11,8 @@ import { MESSAGES } from '../../messages';
 import {
     formatBigNumber,
     formatPercentValue,
+    formatSignedBigNumber,
+    formatSignedPercentagePoints,
     formatSignedPercentValue,
 } from '../../planning/libs/cost-utils';
 import { useComparisonDataContext } from '../ComparisonDataContext';
@@ -18,7 +20,23 @@ import {
     getCumulativeCosts,
     getPfprEvolution,
 } from '../utils/impactCalculations';
+import { DeltaChipOptions } from './DeltaChip';
 import { MetricCard, buildMetricEntries } from './MetricCard';
+
+const RELATIVE_DELTA: DeltaChipOptions = {
+    deltaMode: 'relative',
+    positiveIsGreen: false,
+};
+const ABSOLUTE_COUNT_DELTA: DeltaChipOptions = {
+    deltaMode: 'absolute',
+    positiveIsGreen: false,
+    formatDelta: formatSignedBigNumber,
+};
+const ABSOLUTE_RATE_DELTA: DeltaChipOptions = {
+    deltaMode: 'absolute',
+    positiveIsGreen: false,
+    formatDelta: formatSignedPercentagePoints,
+};
 
 const styles = {
     subtext: {
@@ -36,11 +54,15 @@ export const MetricsSummary: FC = () => {
         targetYear,
         isSingleYear,
         providerMeta,
+        deltaMode,
     } = useComparisonDataContext();
     const metricAnnotations = providerMeta?.metric_annotations;
     const { formatMessage } = useSafeIntl();
 
     const baselineId = scenarios[0]?.id;
+    const isRelative = deltaMode === 'relative';
+    const countDelta = isRelative ? RELATIVE_DELTA : ABSOLUTE_COUNT_DELTA;
+    const prevalenceDelta = isRelative ? RELATIVE_DELTA : ABSOLUTE_RATE_DELTA;
 
     const baselineTargetYearData = useMemo(() => {
         if (baselineId === undefined || targetYear === undefined)
@@ -56,12 +78,9 @@ export const MetricsSummary: FC = () => {
                 impactsByScenarioId,
                 d => d?.number_cases?.value ?? undefined,
                 formatBigNumber,
-                {
-                    relative: true,
-                    positiveIsGreen: false,
-                },
+                countDelta,
             ),
-        [scenarios, impactsByScenarioId],
+        [scenarios, impactsByScenarioId, countDelta],
     );
     const severeCasesEntries = useMemo(
         () =>
@@ -70,12 +89,9 @@ export const MetricsSummary: FC = () => {
                 impactsByScenarioId,
                 d => d?.number_severe_cases?.value ?? undefined,
                 formatBigNumber,
-                {
-                    relative: true,
-                    positiveIsGreen: false,
-                },
+                countDelta,
             ),
-        [scenarios, impactsByScenarioId],
+        [scenarios, impactsByScenarioId, countDelta],
     );
     const pfprEntries = useMemo(
         () =>
@@ -84,12 +100,9 @@ export const MetricsSummary: FC = () => {
                 impactsByScenarioId,
                 getPfprEvolution,
                 formatSignedPercentValue,
-                {
-                    relative: false,
-                    positiveIsGreen: false,
-                },
+                prevalenceDelta,
             ),
-        [scenarios, impactsByScenarioId],
+        [scenarios, impactsByScenarioId, prevalenceDelta],
     );
     const prevalenceEntries = useMemo(
         () =>
@@ -98,12 +111,9 @@ export const MetricsSummary: FC = () => {
                 impactsByScenarioId,
                 d => d?.prevalence_rate?.value ?? undefined,
                 formatPercentValue,
-                {
-                    relative: false,
-                    positiveIsGreen: false,
-                },
+                prevalenceDelta,
             ),
-        [scenarios, impactsByScenarioId],
+        [scenarios, impactsByScenarioId, prevalenceDelta],
     );
     const costsEntries = useMemo(
         () =>
@@ -112,12 +122,9 @@ export const MetricsSummary: FC = () => {
                 budgetsByScenarioId,
                 getCumulativeCosts,
                 formatBigNumber,
-                {
-                    relative: true,
-                    positiveIsGreen: false,
-                },
+                countDelta,
             ),
-        [scenarios, budgetsByScenarioId],
+        [scenarios, budgetsByScenarioId, countDelta],
     );
     const isFixedCostsProrated = useMemo(
         () =>
