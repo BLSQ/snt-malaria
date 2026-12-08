@@ -8,17 +8,21 @@ import { ScenarioId, toNumericId } from '../types';
 type Params = {
     baselineScenarioId: ScenarioId;
     comparisonScenarioIds: ScenarioId[];
+    /** `undefined` means every org unit. */
+    orgUnitIds: number[] | undefined;
 };
 
 /**
- * Collects the interventions assigned in the baseline and comparison
- * scenarios, grouped by category with the scenarios each one is deployed in.
+ * Collects the interventions assigned to `orgUnitIds` in the baseline and
+ * comparison scenarios, grouped by category, with the scenarios each one is
+ * deployed in.
  * The selection falls back to all interventions when the selected one is no
  * longer deployed in any of them.
  */
 export const useScenarioInterventions = ({
     baselineScenarioId,
     comparisonScenarioIds,
+    orgUnitIds,
 }: Params) => {
     const [selectedInterventionId, setSelectedInterventionId] =
         useState<number>(ALL_INTERVENTIONS_ID);
@@ -41,10 +45,13 @@ export const useScenarioInterventions = ({
             [comparisonScenarioId1, comparisonInterventionAssignments1],
             [comparisonScenarioId2, comparisonInterventionAssignments2],
         ] as const;
+        const scopedOrgUnitIds = orgUnitIds && new Set(orgUnitIds);
         const result = new Map<number, Set<number>>();
         scenarioAssignments.forEach(([id, assignments]) => {
             if (!id) return;
-            (assignments ?? []).forEach(({ intervention }) => {
+            (assignments ?? []).forEach(({ intervention, org_unit }) => {
+                if (scopedOrgUnitIds && !scopedOrgUnitIds.has(org_unit.id))
+                    return;
                 const scenarioIds = result.get(intervention.id) ?? new Set();
                 scenarioIds.add(id);
                 result.set(intervention.id, scenarioIds);
@@ -58,6 +65,7 @@ export const useScenarioInterventions = ({
         scenarioId,
         comparisonScenarioId1,
         comparisonScenarioId2,
+        orgUnitIds,
     ]);
 
     const interventionGroups = useMemo(

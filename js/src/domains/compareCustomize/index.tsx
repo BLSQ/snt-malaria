@@ -90,6 +90,7 @@ export const CompareCustomize: FC = () => {
     } = useScenarioInterventions({
         baselineScenarioId,
         comparisonScenarioIds,
+        orgUnitIds: selectedOrgUnitIds,
     });
 
     const displayScenarios: ScenarioDisplay[] = useMemo(() => {
