@@ -2,15 +2,17 @@ import csv
 import logging
 import os
 
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
-from iaso.models import User
 from iaso.models.base import Account
 from iaso.models.org_unit import OrgUnit
 from plugins.snt_malaria.models import InterventionAssignment
 from plugins.snt_malaria.models.intervention import Intervention
 from plugins.snt_malaria.models.scenario import Scenario
 
+
+User = get_user_model()
 
 logger = logging.getLogger(__name__)
 

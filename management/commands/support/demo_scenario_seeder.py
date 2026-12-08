@@ -4,9 +4,10 @@ Create a demo scenario with intervention assignments for Burkina Faso
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from iaso.models import OrgUnitType, User
+from iaso.models import OrgUnitType
 from iaso.models.data_store import JsonDataStore
 from iaso.models.metric import MetricType, MetricValue
 from plugins.snt_malaria.models.cost_breakdown import InterventionCostBreakdownLine
@@ -14,6 +15,8 @@ from plugins.snt_malaria.models.intervention import Intervention
 from plugins.snt_malaria.models.scenario import Scenario, ScenarioRule, ScenarioRuleIntervention
 from plugins.snt_malaria.models.scenario_rule_cost_override import ScenarioRuleCostOverride
 
+
+User = get_user_model()
 
 # Coverage percentages seeded as rule overrides for population-driven lines, keyed by
 # intervention.code. Unlisted codes keep the cost line's own coverage.
