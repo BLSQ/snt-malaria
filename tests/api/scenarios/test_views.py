@@ -304,7 +304,7 @@ class ScenarioAPITestCase(SNTMalariaAPITestCase):
         self.assertEqual(self.scenario.start_year, 2026)
         self.assertEqual(self.scenario.end_year, 2028)
 
-    def test_scenario_create_unauthenticated(self):
+    def test_scenario_create_unauthenticated_2(self):
         self.client.force_authenticate(user=None)
         response = self.client.post(
             self.BASE_URL, {"name": "New Scenario", "start_year": 2025, "end_year": 2026}, format="json"

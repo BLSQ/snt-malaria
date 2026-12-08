@@ -220,7 +220,7 @@ class InterventionAssignmentsAPITests(SNTMalariaAPITestCase):
 
     def test_intervention_assignments_destroy_with_full_perm_other_scenario(self):
         # Create an assignment to delete, which belongs to a scenario created by another user
-        other_scenario = Scenario.objects.create(
+        Scenario.objects.create(
             account=self.account,
             created_by=self.user_with_basic_perm,
             name="Other User Scenario",

@@ -5,7 +5,7 @@ import os
 from django.contrib.gis.geos import GEOSGeometry
 from django.core.management.base import BaseCommand
 
-from iaso.models import *
+from iaso.models import OrgUnit
 from iaso.utils.gis import simplify_geom
 
 

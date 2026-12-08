@@ -4,12 +4,16 @@ Create cost unit types and interventions for a given account
 
 from decimal import Decimal
 
-from iaso.models import MetricType, User
+from django.contrib.auth import get_user_model
+
+from iaso.models import MetricType
 from plugins.snt_malaria.models.budget_settings import BudgetSettings
 from plugins.snt_malaria.models.cost_breakdown import InterventionCostBreakdownLine
 from plugins.snt_malaria.models.cost_unit_type import CostUnitType
 from plugins.snt_malaria.models.intervention import Intervention, InterventionAssignment, InterventionCategory
 
+
+User = get_user_model()
 
 # Alias for brevity
 CostCategory = InterventionCostBreakdownLine.InterventionCostBreakdownLineCategory
