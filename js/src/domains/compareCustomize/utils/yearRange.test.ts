@@ -19,9 +19,7 @@ describe('filterBudgetToYears', () => {
             2025,
             2026,
         );
-        expect(filtered?.results.map(({ year }) => year)).toEqual([
-            2025, 2026,
-        ]);
+        expect(filtered?.results.map(({ year }) => year)).toEqual([2025, 2026]);
     });
 
     it('keeps a single year', () => {

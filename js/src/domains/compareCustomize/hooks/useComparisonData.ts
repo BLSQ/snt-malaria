@@ -105,8 +105,10 @@ export const useComparisonData = ({
                 : budget;
         if (baselineNumericId)
             map.set(baselineNumericId, inYearRange(baselineBudget));
-        if (comparisonId1) map.set(comparisonId1, inYearRange(comparisonBudget1));
-        if (comparisonId2) map.set(comparisonId2, inYearRange(comparisonBudget2));
+        if (comparisonId1)
+            map.set(comparisonId1, inYearRange(comparisonBudget1));
+        if (comparisonId2)
+            map.set(comparisonId2, inYearRange(comparisonBudget2));
         return map;
     }, [
         yearFrom,
