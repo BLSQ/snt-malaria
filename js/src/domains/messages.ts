@@ -598,10 +598,6 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.impact.uncomplicatedCasesShort',
         defaultMessage: 'Uncomp. cases',
     },
-    impactTargetLabel: {
-        id: 'iaso.snt_malaria.impact.targetLabel',
-        defaultMessage: '{year} Target: {value}',
-    },
     impactTotalCosts: {
         id: 'iaso.snt_malaria.impact.totalCosts',
         defaultMessage: 'Total Cumulative Costs (USD)',

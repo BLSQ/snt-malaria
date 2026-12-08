@@ -286,7 +286,6 @@ export const CompareCustomize: FC = () => {
                 budgetsByScenarioId={budgetsByScenarioId}
                 isImpactLoading={isImpactLoading}
                 isBudgetLoading={isBudgetLoading}
-                targetYear={yearTo}
                 yearFrom={yearFrom}
                 isSingleYear={isSingleYear}
                 selectedOrgUnitIds={selectedOrgUnitIds}

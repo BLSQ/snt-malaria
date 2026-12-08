@@ -308,7 +308,6 @@
     "iaso.snt_malaria.impact.prevalenceRate": "Prevalence rate",
     "iaso.snt_malaria.impact.prevalenceRateShort": "PfPR rate",
     "iaso.snt_malaria.impact.totalCosts": "Total Cumulative Costs (USD)",
-    "iaso.snt_malaria.impact.targetLabel": "{year} Target: {value}",
     "iaso.snt_malaria.impact.budgetLabel": "2030 Budget: {value}",
     "iaso.snt_malaria.scenarios.title": "Scenarios",
     "iaso.snt_malaria.scenarios.baseline": "Baseline",
