@@ -88,8 +88,11 @@ export const ScenarioRuleForm: FC<Props> = ({
     isScopeFlashing,
 }) => {
     const { formatMessage } = useSafeIntl();
-    const { metricTypeCategories, interventionCategories, mapMetricTypeId } =
-        usePlanningContext();
+    const {
+        metricTypeCategories,
+        interventionCategories,
+        criterionPreviewMetricTypeId,
+    } = usePlanningContext();
 
     const { data: accountSettings } = useGetAccountSettings();
     const interventionTypeId = accountSettings?.intervention_org_unit_type_id;
@@ -179,7 +182,7 @@ export const ScenarioRuleForm: FC<Props> = ({
                         onUpdateField={setChildFieldValueAndState}
                         flashingMetricTypeId={flashingMetricTypeId}
                         footerAction={
-                            mapMetricTypeId !== undefined &&
+                            criterionPreviewMetricTypeId !== undefined &&
                             values.matching_criteria.length > 0 && (
                                 <Typography
                                     variant="caption"

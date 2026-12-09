@@ -22,6 +22,7 @@ import {
     buildPreviewAssignments,
     buildSavedAssignments,
 } from './buildEffectiveAssignments';
+import { CriterionPreviewBanner } from './CriterionPreviewBanner';
 import { getInterventionMapPresentation } from './getInterventionMapPresentation';
 import { InterventionsTooltipBody } from './InterventionsTooltipBody';
 import { markMapPanelEvent } from './mapPanelInteraction';
@@ -34,6 +35,15 @@ const styles: SxStyles = {
     mainBox: {
         overflow: 'hidden',
         position: 'relative',
+    },
+    criterionEditingFrame: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 1000,
+        pointerEvents: 'none',
+        border: 2,
+        borderColor: 'primary.main',
+        borderRadius: theme => `${theme.shape.borderRadius * 2}px`,
     },
     actionBox: {
         position: 'absolute',
@@ -64,26 +74,52 @@ export const InterventionPlanMap: FC<Props> = ({
         metricTypeCategories,
         isEditing: isPreviewingRule,
         scenario,
-        mapMetricTypeId,
-        setMapMetricTypeId,
+        mapLayerMetricTypeId,
+        setMapLayerMetricTypeId,
+        criterionPreviewMetricTypeId,
+        showCriterionPreview,
+        hideCriterionPreview,
     } = usePlanningContext();
 
     const metricTypes = useMemo(
         () => flattenMetricTypes(metricTypeCategories),
         [metricTypeCategories],
     );
-    const selectedMetricLayer = useMemo(
-        () => metricTypes.find(metricType => metricType.id === mapMetricTypeId),
-        [metricTypes, mapMetricTypeId],
+    const metricTypesById = useMemo(
+        () =>
+            new Map(metricTypes.map(metricType => [metricType.id, metricType])),
+        [metricTypes],
     );
+    const selectedMetricLayer =
+        mapLayerMetricTypeId !== undefined
+            ? metricTypesById.get(mapLayerMetricTypeId)
+            : undefined;
+    const criterionPreviewLayer =
+        criterionPreviewMetricTypeId !== undefined
+            ? metricTypesById.get(criterionPreviewMetricTypeId)
+            : undefined;
     const handleLayerChange = useCallback(
-        (metricType?: MetricType) => setMapMetricTypeId(metricType?.id),
-        [setMapMetricTypeId],
+        (metricType?: MetricType) => setMapLayerMetricTypeId(metricType?.id),
+        [setMapLayerMetricTypeId],
     );
 
+    const handleCloseCriterionPreview = useCallback(() => {
+        if (criterionPreviewMetricTypeId !== undefined) {
+            hideCriterionPreview(criterionPreviewMetricTypeId);
+        }
+    }, [criterionPreviewMetricTypeId, hideCriterionPreview]);
+
+    const isCriterionPreview =
+        isPreviewingRule && criterionPreviewLayer !== undefined;
     const activeMetricLayer = isPreviewingRule
-        ? selectedMetricLayer
+        ? (criterionPreviewLayer ?? selectedMetricLayer)
         : undefined;
+
+    const handleOrgUnitClick = useCallback(() => {
+        if (activeMetricLayer) {
+            showCriterionPreview(activeMetricLayer.id);
+        }
+    }, [activeMetricLayer, showCriterionPreview]);
 
     const effectiveAssignments = useMemo(() => {
         if (isPreviewingRule) {
@@ -127,31 +163,23 @@ export const InterventionPlanMap: FC<Props> = ({
         [activeMetricLayer, getSelectedMetric, assignmentDisplay],
     );
 
-    const mapPresentation = useMemo(
-        () =>
-            getInterventionMapPresentation({
-                isPreviewingRule,
-                activeMetricLayer,
-                previewRule,
-                matchedIdsByMetric,
-                assignmentLegend: assignmentDisplay.legend,
-            }),
-        [
-            isPreviewingRule,
-            activeMetricLayer,
+    const { getRuleSelection, getCriterionMatch, criterionTextByMetricType } =
+        useRuleTooltipData({
             previewRule,
+            matchedOrgUnitIds,
             matchedIdsByMetric,
-            assignmentDisplay.legend,
-        ],
-    );
+            metricTypes,
+            dataLayerYears: scenario?.data_layer_years,
+        });
 
-    const { getRuleSelection, getCriterionMatch } = useRuleTooltipData({
-        previewRule,
-        matchedOrgUnitIds,
-        matchedIdsByMetric,
-        metricTypes,
-        dataLayerYears: scenario?.data_layer_years,
-    });
+    const criterionPreviewSummary =
+        criterionPreviewLayer &&
+        [
+            criterionPreviewLayer.name,
+            criterionTextByMetricType.get(criterionPreviewLayer.id),
+        ]
+            .filter(Boolean)
+            .join(' ');
 
     const { getTooltipActions, criterionPreviewIds } = useRuleMapActions({
         ruleFormActions: isPreviewingRule ? ruleFormActions : undefined,
@@ -162,6 +190,30 @@ export const InterventionPlanMap: FC<Props> = ({
         matchedIdsByMetric,
         dataLayerYears: scenario?.data_layer_years,
     });
+
+    const mapPresentation = useMemo(
+        () =>
+            getInterventionMapPresentation({
+                isPreviewingRule,
+                activeMetricLayer,
+                isCriterionPreview,
+                criterionPreviewIds,
+                previewRule,
+                matchedOrgUnitIds,
+                matchedIdsByMetric,
+                assignmentLegend: assignmentDisplay.legend,
+            }),
+        [
+            isPreviewingRule,
+            activeMetricLayer,
+            isCriterionPreview,
+            criterionPreviewIds,
+            previewRule,
+            matchedOrgUnitIds,
+            matchedIdsByMetric,
+            assignmentDisplay.legend,
+        ],
+    );
 
     const getTooltipContent = useCallback(
         (orgUnit: OrgUnit) => {
@@ -217,26 +269,32 @@ export const InterventionPlanMap: FC<Props> = ({
                     border
                     orgUnits={orgUnits}
                     getOrgUnitMapMisc={getOrgUnitStyle}
-                    selectedOrgUnitIds={
-                        criterionPreviewIds ??
-                        mapPresentation.highlightedOrgUnitIds
-                    }
+                    selectedOrgUnitIds={mapPresentation.highlightedOrgUnitIds}
                     legendConfig={mapPresentation.legendConfig}
                     hideLegend={mapPresentation.hideLegend}
                     dataKey={mapPresentation.mapDataKey}
                     getTooltipContent={getTooltipContent}
                     getTooltipActions={getTooltipActions}
+                    onOrgUnitClick={handleOrgUnitClick}
                 />
             )}
+            {isCriterionPreview && <Box sx={styles.criterionEditingFrame} />}
             {metricTypeCategories && isPreviewingRule && (
                 <Box sx={styles.actionBox}>
-                    <LayerSelect
-                        placeholder={MESSAGES.noLayer}
-                        clearLabel={MESSAGES.clearMapLayer}
-                        selection={selectedMetricLayer}
-                        metricCategories={metricTypeCategories}
-                        onLayerChange={handleLayerChange}
-                    />
+                    {isCriterionPreview ? (
+                        <CriterionPreviewBanner
+                            summary={criterionPreviewSummary}
+                            onClose={handleCloseCriterionPreview}
+                        />
+                    ) : (
+                        <LayerSelect
+                            placeholder={MESSAGES.noLayer}
+                            clearLabel={MESSAGES.clearMapLayer}
+                            selection={selectedMetricLayer}
+                            metricCategories={metricTypeCategories}
+                            onLayerChange={handleLayerChange}
+                        />
+                    )}
                 </Box>
             )}
         </Box>

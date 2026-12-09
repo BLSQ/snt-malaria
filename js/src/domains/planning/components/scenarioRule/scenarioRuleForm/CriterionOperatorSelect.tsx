@@ -5,12 +5,17 @@ import MenuItem from '@mui/material/MenuItem/MenuItem';
 import Select from '@mui/material/Select/Select';
 import { SelectChangeEvent } from '@mui/material/Select/SelectInput';
 import { alpha } from '@mui/material/styles';
+import type { Theme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip/Tooltip';
 import { useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
 import { MESSAGES } from '../../../../messages';
 import { MetricTypeCriterion } from '../../../types/scenarioRule';
-import { compactInputStyles, operatorSymbolStyles } from './styles';
+import {
+    compactInputStyles,
+    operatorSymbolStyles,
+    TOKEN_BACKGROUND_VAR,
+} from './styles';
 
 export type Operator = MetricTypeCriterion['operator'];
 
@@ -49,7 +54,8 @@ const tokenStyles = {
     flex: `0 0 ${compactInputStyles.height}px`,
     width: compactInputStyles.height,
     borderRadius: 1,
-    backgroundColor: 'primary.light',
+    backgroundColor: (theme: Theme) =>
+        `var(${TOKEN_BACKGROUND_VAR}, ${theme.palette.primary.light})`,
     color: 'primary.main',
 };
 

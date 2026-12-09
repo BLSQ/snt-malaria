@@ -1111,7 +1111,7 @@ export const MESSAGES = defineMessages({
     selectionCriteriaDescription: {
         id: 'iaso.snt_malaria.scenarioRule.selectionCriteriaDescription',
         defaultMessage:
-            'A district must meet every criterion to be included. Click a criterion to see its data on the map.',
+            'A district must meet every criterion to be included. Click a criterion to preview it on the map.',
     },
     ruleStepInterventionsDescription: {
         id: 'iaso.snt_malaria.scenarioRule.ruleStepInterventionsDescription',
@@ -2015,6 +2015,18 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.costManagement.costItems.basisResetWarning',
         defaultMessage:
             'Coverage values set in scenario rules for this item will be reset.',
+    },
+    criterionPreview: {
+        id: 'iaso.snt_malaria.scenarioRule.criterionPreview',
+        defaultMessage: 'Criterion preview',
+    },
+    criterionOnMap: {
+        id: 'iaso.snt_malaria.scenarioRule.criterionOnMap',
+        defaultMessage: 'On map',
+    },
+    closeCriterionPreview: {
+        id: 'iaso.snt_malaria.scenarioRule.closeCriterionPreview',
+        defaultMessage: 'Close preview',
     },
     combinedMapHint: {
         id: 'iaso.snt_malaria.scenarioRule.combinedMapHint',

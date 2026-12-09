@@ -57,8 +57,12 @@ export const MatchingCriterionForm: FC<Props> = ({
     isFlashing = false,
 }) => {
     const { formatMessage } = useSafeIntl();
-    const { activeTab, mapMetricTypeId, setMapMetricTypeId, showMetricOnMap } =
-        usePlanningContext();
+    const {
+        activeTab,
+        criterionPreviewMetricTypeId,
+        showCriterionPreview,
+        hideCriterionPreview,
+    } = usePlanningContext();
     const isOrdinal = metricType?.legend_type === LegendTypes.ORDINAL;
 
     const scaleLabel = useMemo(() => {
@@ -90,25 +94,24 @@ export const MatchingCriterionForm: FC<Props> = ({
     const isShownOnMap =
         activeTab === 'map' &&
         metricType !== undefined &&
-        mapMetricTypeId === metricType.id;
+        criterionPreviewMetricTypeId === metricType.id;
 
     const handleShowOnMap = useCallback(() => {
         if (metricType) {
-            showMetricOnMap(metricType.id);
+            showCriterionPreview(metricType.id);
         }
-    }, [metricType, showMetricOnMap]);
+    }, [metricType, showCriterionPreview]);
 
-    const handleHideFromMap = useCallback(
-        () => setMapMetricTypeId(undefined),
-        [setMapMetricTypeId],
-    );
+    const handleHideFromMap = useCallback(() => {
+        if (metricType) {
+            hideCriterionPreview(metricType.id);
+        }
+    }, [hideCriterionPreview, metricType]);
 
     const handleRemove = useCallback(() => {
-        if (metricType && mapMetricTypeId === metricType.id) {
-            setMapMetricTypeId(undefined);
-        }
+        handleHideFromMap();
         onRemove();
-    }, [mapMetricTypeId, metricType, onRemove, setMapMetricTypeId]);
+    }, [handleHideFromMap, onRemove]);
 
     const handleValueChange = useCallback(
         (value: number | null) => onUpdateField('value', value ?? undefined),
@@ -120,9 +123,9 @@ export const MatchingCriterionForm: FC<Props> = ({
             Icon={LayersIcon}
             title={metricType?.name ?? ''}
             caption={scaleLabel}
+            selectedCaption={formatMessage(MESSAGES.criterionOnMap)}
             onRemove={handleRemove}
-            onClick={handleShowOnMap}
-            selectOnFocus
+            onSelect={handleShowOnMap}
             onDeselect={handleHideFromMap}
             keepSelectedOn={isMapPanelEvent}
             clickHint={

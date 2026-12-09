@@ -165,5 +165,5 @@ export const useRuleTooltipData = ({
         [criteriaMetricTypes, criterionTextByMetricType, meetsMetricCriteria],
     );
 
-    return { getRuleSelection, getCriterionMatch };
+    return { getRuleSelection, getCriterionMatch, criterionTextByMetricType };
 };

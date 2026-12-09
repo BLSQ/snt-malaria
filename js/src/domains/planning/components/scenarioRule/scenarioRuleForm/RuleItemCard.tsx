@@ -1,5 +1,14 @@
-import React, { FC, MouseEvent, ReactNode, useCallback, useState } from 'react';
+import React, {
+    FC,
+    MouseEvent,
+    ReactNode,
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import DeleteIcon from '@mui/icons-material/Delete';
+import VisibilityIcon from '@mui/icons-material/Visibility';
 import Box from '@mui/material/Box/Box';
 import { alpha } from '@mui/material/styles';
 import type { SvgIconProps } from '@mui/material/SvgIcon/SvgIcon';
@@ -13,7 +22,12 @@ import {
 } from '../../../../../components/HoverSwapTile';
 import { useDismissOnOutsideInteraction } from '../../../../../hooks/useDismissOnOutsideInteraction';
 import { MESSAGES } from '../../../../messages';
-import { flashingStyles, flashTransition } from './styles';
+import {
+    cardFlashTransition,
+    flashingStyles,
+    flashTransition,
+    TOKEN_BACKGROUND_VAR,
+} from './styles';
 
 const CARD_ACTION_CLASS = 'ruleItemAction';
 const TILE_SIZE = 32;
@@ -39,21 +53,26 @@ const styles = {
         borderColor: 'divider',
         borderRadius: 2,
         backgroundColor: 'background.paper',
-        transition: flashTransition(),
+        transition: cardFlashTransition(),
         [ACTION_FIELDS]: {
             transition: flashTransition(),
         },
     },
     clickableCard: {
         cursor: 'pointer',
-        transition: flashTransition(150),
+        transition: cardFlashTransition(150),
         '&:hover': {
             borderColor: theme => alpha(theme.palette.primary.main, 0.6),
         },
     },
     selectedCard: {
         borderColor: 'primary.main',
+        backgroundColor: 'primary.light',
         '&:hover': { borderColor: 'primary.main' },
+        [TOKEN_BACKGROUND_VAR]: theme => theme.palette.background.paper,
+        [`${ACTION_FIELDS}:not(.Mui-error) .MuiOutlinedInput-notchedOutline`]: {
+            borderColor: 'primary.main',
+        },
     },
     flashingCard: {
         ...flashingStyles,
@@ -76,6 +95,10 @@ const styles = {
         backgroundColor: 'primary.light',
         color: 'primary.main',
     },
+    selectedIconTile: {
+        backgroundColor: 'primary.main',
+        color: 'primary.contrastText',
+    },
     icon: { fontSize: 20 },
     clickHint: { display: 'block', mt: 0.5, opacity: 0.8 },
     actions: { display: 'contents' },
@@ -93,6 +116,13 @@ const styles = {
         lineHeight: 1.3,
         color: 'text.secondary',
     },
+    selectedCaption: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.5,
+        color: 'primary.main',
+    },
+    selectedCaptionIcon: { fontSize: 14 },
     removeButton: {
         color: 'text.secondary',
         '&:hover': {
@@ -106,9 +136,10 @@ type Props = {
     Icon: FC<SvgIconProps>;
     title: string;
     caption?: string;
+    selectedCaption?: string;
     onRemove: () => void;
     onClick?: () => void;
-    selectOnFocus?: boolean;
+    onSelect?: () => void;
     onDeselect?: () => void;
     keepSelectedOn?: (event: Event) => boolean;
     clickHint?: string;
@@ -121,9 +152,10 @@ export const RuleItemCard: FC<Props> = ({
     Icon,
     title,
     caption,
+    selectedCaption,
     onRemove,
     onClick,
-    selectOnFocus = false,
+    onSelect,
     onDeselect,
     keepSelectedOn,
     clickHint,
@@ -133,6 +165,17 @@ export const RuleItemCard: FC<Props> = ({
 }) => {
     const { formatMessage } = useSafeIntl();
     const [isHintOpen, setIsHintOpen] = useState(false);
+    const cardRef = useRef<HTMLDivElement>(null);
+    const showSelectedCaption = isSelected && Boolean(selectedCaption);
+    const shownCaption = showSelectedCaption ? selectedCaption : caption;
+    useEffect(() => {
+        if (isFlashing) {
+            cardRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'nearest',
+            });
+        }
+    }, [isFlashing]);
     const handleRemove = useCallback(
         (event: MouseEvent) => {
             event.stopPropagation();
@@ -179,14 +222,16 @@ export const RuleItemCard: FC<Props> = ({
             disableTouchListener
         >
             <Box
+                ref={cardRef}
                 sx={[
                     styles.card,
-                    Boolean(onClick) && styles.clickableCard,
+                    Boolean(onClick || onSelect) && styles.clickableCard,
                     isSelected && styles.selectedCard,
                     isFlashing && styles.flashingCard,
                 ]}
                 onClick={handleClick}
-                onFocus={selectOnFocus ? onClick : undefined}
+                onPointerDown={onSelect}
+                onFocus={onSelect}
                 {...insideInteractionHandlers}
                 onMouseOver={handleMouseOver}
                 onMouseLeave={handleMouseLeave}
@@ -195,7 +240,13 @@ export const RuleItemCard: FC<Props> = ({
                     <HoverSwapTile
                         size={TILE_SIZE}
                         tile={
-                            <Box component="span" sx={styles.iconTile}>
+                            <Box
+                                component="span"
+                                sx={[
+                                    styles.iconTile,
+                                    isSelected && styles.selectedIconTile,
+                                ]}
+                            >
                                 <Icon sx={styles.icon} />
                             </Box>
                         }
@@ -215,13 +266,21 @@ export const RuleItemCard: FC<Props> = ({
                     >
                         {title}
                     </Typography>
-                    {caption && (
+                    {shownCaption && (
                         <Typography
                             variant="caption"
                             noWrap
-                            sx={styles.caption}
+                            sx={[
+                                styles.caption,
+                                showSelectedCaption && styles.selectedCaption,
+                            ]}
                         >
-                            {caption}
+                            {showSelectedCaption && (
+                                <VisibilityIcon
+                                    sx={styles.selectedCaptionIcon}
+                                />
+                            )}
+                            {shownCaption}
                         </Typography>
                     )}
                 </Box>

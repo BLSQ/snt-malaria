@@ -14,28 +14,39 @@ import { AssignmentDisplay } from './buildAssignmentDisplay';
  * - Preview + no metric layer: use assignment-derived legend data but hide the
  *   map legend chrome (hideLegend); no highlight, the fill already shows the
  *   rule's matches.
- * - Preview + metric layer: show metric legend; highlight the org units
- *   matched by that metric's criteria, none when it isn't one of them.
+ * - Preview + map layer: show metric legend; highlight the rule's matches.
+ * - Preview + criterion preview: show metric legend; highlight the org units
+ *   matched by that criterion, or the pending map-action preview.
  * - Saved mode: assignment legend; no highlight.
  */
 export function getInterventionMapPresentation({
     isPreviewingRule,
     activeMetricLayer,
+    isCriterionPreview,
+    criterionPreviewIds,
     previewRule,
+    matchedOrgUnitIds,
     matchedIdsByMetric,
     assignmentLegend,
 }: {
     isPreviewingRule: boolean;
     activeMetricLayer: MetricType | undefined;
+    isCriterionPreview: boolean;
+    criterionPreviewIds?: number[];
     previewRule?: Partial<ScenarioRule>;
+    matchedOrgUnitIds?: number[];
     matchedIdsByMetric?: Record<string, number[]>;
     assignmentLegend: AssignmentDisplay['legend'];
 }) {
     const hideLegend = isPreviewingRule && !activeMetricLayer;
     const legendConfig = activeMetricLayer ?? assignmentLegend;
-    const highlightedOrgUnitIds = activeMetricLayer
-        ? matchedIdsByMetric?.[activeMetricLayer.id]
-        : undefined;
+    let highlightedOrgUnitIds: number[] | undefined;
+    if (isCriterionPreview && activeMetricLayer) {
+        highlightedOrgUnitIds =
+            criterionPreviewIds ?? matchedIdsByMetric?.[activeMetricLayer.id];
+    } else if (activeMetricLayer) {
+        highlightedOrgUnitIds = matchedOrgUnitIds;
+    }
     const mapDataKey = previewRule?.color;
 
     return {
