@@ -1,11 +1,11 @@
 import React, {
     ChangeEvent,
     FC,
-    FocusEvent,
     KeyboardEvent,
     MouseEvent,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -222,6 +222,14 @@ export const NumberInput: FC<Props> = ({
     const [isFocused, setIsFocused] = useState(false);
     const [draft, setDraft] = useState(editValue);
     const isReverting = useRef(false);
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Selects after the focused draft replaces the display value, which would reset the selection.
+    useLayoutEffect(() => {
+        if (isFocused && selectOnFocus) {
+            inputRef.current?.select();
+        }
+    }, [isFocused, selectOnFocus]);
 
     useEffect(() => {
         if (!isFocused) {
@@ -263,15 +271,7 @@ export const NumberInput: FC<Props> = ({
         [commitOn, onCommit, parseValid],
     );
 
-    const handleFocus = useCallback(
-        (event: FocusEvent<HTMLInputElement>) => {
-            setIsFocused(true);
-            if (selectOnFocus) {
-                event.target.select();
-            }
-        },
-        [selectOnFocus],
-    );
+    const handleFocus = useCallback(() => setIsFocused(true), []);
 
     // Focus-only selection loses to the browser's caret placement on mouse clicks.
     const handleMouseDown = useCallback(
@@ -280,7 +280,6 @@ export const NumberInput: FC<Props> = ({
             if (selectOnFocus && document.activeElement !== input) {
                 event.preventDefault();
                 input.focus();
-                input.select();
             }
         },
         [selectOnFocus],
@@ -351,6 +350,7 @@ export const NumberInput: FC<Props> = ({
                 disabled={disabled}
                 error={Boolean(error)}
                 sx={rootSx}
+                inputRef={inputRef}
                 inputProps={{
                     inputMode: 'decimal',
                     'aria-label': ariaLabel,
