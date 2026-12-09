@@ -41,6 +41,7 @@ const isCardBodyEvent = ({ target, currentTarget }: MouseEvent<HTMLElement>) =>
 
 const styles = {
     card: {
+        scrollMargin: theme => theme.spacing(1),
         display: 'flex',
         alignItems: 'center',
         gap: 1.5,
