@@ -1,9 +1,10 @@
 from django.db import models
 
+from iaso.models.organization import OrganizationFromAccountMixin
 from iaso.utils.models.encrypted_text_field import EncryptedTextField
 
 
-class ImpactProviderConfig(models.Model):
+class ImpactProviderConfig(OrganizationFromAccountMixin, models.Model):
     class ProviderKey(models.TextChoices):
         SWISSTPH = "swisstph", "SwissTPH"
         SWISSTPH_EMULATOR = "swisstph_emulator", "SwissTPH emulated"

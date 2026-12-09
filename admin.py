@@ -179,12 +179,15 @@ class ImpactProviderConfigForm(forms.ModelForm):
 class ImpactProviderConfigAdmin(admin.ModelAdmin):
     form = ImpactProviderConfigForm
     formfield_overrides = {models.JSONField: {"widget": IasoJSONEditorWidget}}
-    list_display = ("id", "account", "provider_key")
-    list_filter = ("provider_key",)
+    list_display = ("id", "account", "organization", "provider_key")
+    list_filter = ("provider_key", "organization")
+    list_select_related = ("account", "organization")
     search_fields = ("account__name",)
     ordering = ("account__name",)
+    # Filled from the account on save
+    readonly_fields = ("organization",)
     fieldsets = (
-        (None, {"fields": ("account", "provider_key")}),
+        (None, {"fields": ("account", "organization", "provider_key")}),
         ("Provider configuration", {"fields": ("config", "secret")}),
         ("Caching", {"fields": ("cache_ttl_seconds",)}),
     )
