@@ -460,7 +460,7 @@ export const MESSAGES = defineMessages({
     yearModeSingleHint: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeSingleHint',
         defaultMessage:
-            'The per-year chart and the target values are hidden, as they only apply to a range of years.',
+            'The per-year chart is hidden, as it only applies to a range of years.',
     },
     downloadCSVTemplate: {
         id: 'iaso.snt_malaria.scenario.downloadCSVTemplate',
