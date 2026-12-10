@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from iaso.models import get_account_config
 from iaso.models.metric import MetricType
 from iaso.models.org_unit import OrgUnitType
 from plugins.snt_malaria.models import AccountSettings
@@ -47,7 +48,7 @@ class AccountSettingsSerializer(serializers.ModelSerializer):
         ]
 
     def get_has_ai_api_key(self, obj: AccountSettings) -> bool:
-        return bool(obj.account.anthropic_api_key)
+        return get_account_config(obj.account).anthropic_api_key is not None
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
