@@ -455,7 +455,7 @@ export const MESSAGES = defineMessages({
     yearModeRangeHint: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeRangeHint',
         defaultMessage:
-            'Data is aggregated over the selected years: cases and costs are summed, PfPR shows the evolution from the first to the last year.',
+            'Data is aggregated over the selected years: cases and costs are summed, incidence is the yearly average, PfPR shows the evolution from the first to the last year.',
     },
     yearModeSingleHint: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeSingleHint',
