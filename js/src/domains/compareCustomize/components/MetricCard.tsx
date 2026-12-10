@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React from 'react';
 import Box from '@mui/material/Box/Box';
 import Grid from '@mui/material/Grid/Grid';
 import Typography from '@mui/material/Typography/Typography';
@@ -25,8 +25,7 @@ type Props<TKey extends string | number = number> = {
     isLoading: boolean;
     entries: MetricEntry<TKey>[];
     keyPrefix: string;
-    subtext?: ReactNode;
-    tooltip?: string;
+    annotation?: string;
 };
 
 const styles = {
@@ -42,6 +41,9 @@ const styles = {
         gap: 1,
         lineHeight: 1.2,
         m: 0,
+    },
+    annotation: {
+        color: 'text.secondary',
     },
     dot: {
         width: theme => theme.spacing(1.75),
@@ -88,16 +90,10 @@ export const MetricCard = <TKey extends string | number = number>({
     isLoading,
     entries,
     keyPrefix,
-    subtext,
-    tooltip,
+    annotation,
 }: Props<TKey>) => (
     <Grid item xs={12} md={3}>
-        <WidgetCard
-            title={title}
-            icon={icon}
-            isLoading={isLoading}
-            tooltip={tooltip}
-        >
+        <WidgetCard title={title} icon={icon} isLoading={isLoading}>
             <Box sx={styles.valuesList}>
                 {entries.map(entry => (
                     <Typography
@@ -119,7 +115,11 @@ export const MetricCard = <TKey extends string | number = number>({
                     </Typography>
                 ))}
             </Box>
-            {subtext}
+            {annotation && (
+                <Typography variant="caption" sx={styles.annotation}>
+                    {annotation}
+                </Typography>
+            )}
         </WidgetCard>
     </Grid>
 );

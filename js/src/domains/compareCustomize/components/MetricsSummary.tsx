@@ -4,9 +4,7 @@ import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined
 import SentimentVeryDissatisfiedOutlinedIcon from '@mui/icons-material/SentimentVeryDissatisfiedOutlined';
 import TimelineOutlinedIcon from '@mui/icons-material/TimelineOutlined';
 import Grid from '@mui/material/Grid/Grid';
-import Typography from '@mui/material/Typography/Typography';
 import { useSafeIntl } from 'bluesquare-components';
-import { SxStyles } from 'Iaso/types/general';
 import { MESSAGES } from '../../messages';
 import {
     formatBigNumber,
@@ -21,6 +19,7 @@ import { CASE_MODE_METRICS } from '../utils/caseMode';
 import {
     getCumulativeCosts,
     getPfprEvolution,
+    getYearSpan,
 } from '../utils/impactCalculations';
 import {
     useBareMetricFormatters,
@@ -29,12 +28,6 @@ import {
 } from '../utils/metricConfig';
 import { DeltaChipOptions } from './DeltaChip';
 import { MetricCard, buildMetricEntries } from './MetricCard';
-
-const styles = {
-    subtext: {
-        color: 'text.secondary',
-    },
-} satisfies SxStyles;
 
 const RELATIVE_DELTA: DeltaChipOptions = {
     deltaMode: 'relative',
@@ -150,6 +143,13 @@ export const MetricsSummary: FC = () => {
         [budgetsByScenarioId],
     );
 
+    const baselineId = scenarios[0]?.id;
+    const pfprYearSpan = getYearSpan(
+        baselineId === undefined
+            ? undefined
+            : impactsByScenarioId.get(baselineId),
+    );
+
     return (
         <Grid container spacing={1}>
             <MetricCard
@@ -158,7 +158,7 @@ export const MetricsSummary: FC = () => {
                 isLoading={isImpactLoading}
                 entries={casesEntries}
                 keyPrefix="cases"
-                tooltip={metricAnnotations?.[casesMetric]}
+                annotation={metricAnnotations?.[casesMetric]}
             />
             <MetricCard
                 title={metricConfig[severeCasesMetric].label}
@@ -166,7 +166,7 @@ export const MetricsSummary: FC = () => {
                 isLoading={isImpactLoading}
                 entries={severeCasesEntries}
                 keyPrefix="severe"
-                tooltip={metricAnnotations?.[severeCasesMetric]}
+                annotation={metricAnnotations?.[severeCasesMetric]}
             />
             {isSingleYear ? (
                 <MetricCard
@@ -175,7 +175,7 @@ export const MetricsSummary: FC = () => {
                     isLoading={isImpactLoading}
                     entries={prevalenceEntries}
                     keyPrefix="prevalence"
-                    tooltip={metricAnnotations?.prevalence_rate}
+                    annotation={metricAnnotations?.prevalence_rate}
                 />
             ) : (
                 <MetricCard
@@ -184,7 +184,13 @@ export const MetricsSummary: FC = () => {
                     isLoading={isImpactLoading}
                     entries={pfprEntries}
                     keyPrefix="pfpr"
-                    tooltip={metricAnnotations?.prevalence_rate}
+                    annotation={
+                        pfprYearSpan &&
+                        formatMessage(MESSAGES.impactPfprEvolutionNote, {
+                            firstYear: `${pfprYearSpan.firstYear}`,
+                            lastYear: `${pfprYearSpan.lastYear}`,
+                        })
+                    }
                 />
             )}
             <MetricCard
@@ -193,12 +199,10 @@ export const MetricsSummary: FC = () => {
                 isLoading={isBudgetLoading}
                 entries={costsEntries}
                 keyPrefix="total-costs"
-                subtext={
-                    isFixedCostsProrated && (
-                        <Typography variant="caption" sx={styles.subtext}>
-                            {formatMessage(MESSAGES.fixedCostsProratedNote)}
-                        </Typography>
-                    )
+                annotation={
+                    isFixedCostsProrated
+                        ? formatMessage(MESSAGES.fixedCostsProratedNote)
+                        : undefined
                 }
             />
         </Grid>

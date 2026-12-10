@@ -77,6 +77,17 @@ export const getCumulativeCosts = (
     );
 };
 
+/** First and last year of the impact response; `undefined` unless it spans at least two years. */
+export const getYearSpan = (
+    impact?: ScenarioImpactMetrics,
+): { firstYear: number; lastYear: number } | undefined => {
+    const years = (impact?.by_year ?? []).map(yr => yr.year);
+    if (years.length === 0) return undefined;
+    const firstYear = Math.min(...years);
+    const lastYear = Math.max(...years);
+    return firstYear === lastYear ? undefined : { firstYear, lastYear };
+};
+
 /**
  * Relative PfPR evolution between the first and last year in the impact
  * response: `(end - start) / start`. Negative when prevalence decreases,
@@ -86,16 +97,12 @@ export const getCumulativeCosts = (
 export const getPfprEvolution = (
     impact?: ScenarioImpactMetrics,
 ): number | undefined => {
-    const byYear = impact?.by_year;
-    if (!byYear || byYear.length < 2) return undefined;
-    const years = [...new Set(byYear.map(yr => yr.year))].sort((a, b) => a - b);
-    const minYear = years[0];
-    const maxYear = years[years.length - 1];
-    if (minYear === maxYear) return undefined;
-    const startData = byYear.find(yr => yr.year === minYear);
-    const endData = byYear.find(yr => yr.year === maxYear);
-    const start = startData?.prevalence_rate?.value;
-    const end = endData?.prevalence_rate?.value;
+    const span = getYearSpan(impact);
+    if (!impact || !span) return undefined;
+    const prevalenceIn = (year: number) =>
+        impact.by_year.find(yr => yr.year === year)?.prevalence_rate?.value;
+    const start = prevalenceIn(span.firstYear);
+    const end = prevalenceIn(span.lastYear);
     if (start == null || end == null || start <= 0) return undefined;
     return (end - start) / start;
 };

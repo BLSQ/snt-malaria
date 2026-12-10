@@ -306,7 +306,7 @@
     "iaso.snt_malaria.impact.pfprEvolution": "PfPR evolution",
     "iaso.snt_malaria.impact.prevalenceRate": "Prevalence rate",
     "iaso.snt_malaria.impact.prevalenceRateShort": "PfPR rate",
-    "iaso.snt_malaria.impact.totalCosts": "Total Cumulative Costs (USD)",
+    "iaso.snt_malaria.impact.totalCosts": "Total Costs (USD)",
     "iaso.snt_malaria.impact.budgetLabel": "2030 Budget: {value}",
     "iaso.snt_malaria.scenarios.title": "Scenarios",
     "iaso.snt_malaria.scenarios.baseline": "Baseline",
@@ -810,5 +810,6 @@
     "iaso.snt_malaria.impact.severeIncidenceShort": "Severe incidence",
     "iaso.snt_malaria.compareCustomize.caseModeLabel": "Show cases as",
     "iaso.snt_malaria.compareCustomize.caseModeCases": "Counts",
-    "iaso.snt_malaria.compareCustomize.caseModeIncidence": "Incidence"
+    "iaso.snt_malaria.compareCustomize.caseModeIncidence": "Incidence",
+    "iaso.snt_malaria.impact.pfprEvolutionNote": "Change from {firstYear} to {lastYear}"
 }

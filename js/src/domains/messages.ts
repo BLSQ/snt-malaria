@@ -556,6 +556,10 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.impact.pfprEvolution',
         defaultMessage: 'PfPR evolution',
     },
+    impactPfprEvolutionNote: {
+        id: 'iaso.snt_malaria.impact.pfprEvolutionNote',
+        defaultMessage: 'Change from {firstYear} to {lastYear}',
+    },
     impactPrevalenceRate: {
         id: 'iaso.snt_malaria.impact.prevalenceRate',
         defaultMessage: 'Prevalence rate',
@@ -623,7 +627,7 @@ export const MESSAGES = defineMessages({
     },
     impactTotalCosts: {
         id: 'iaso.snt_malaria.impact.totalCosts',
-        defaultMessage: 'Total Cumulative Costs (USD)',
+        defaultMessage: 'Total Costs (USD)',
     },
     importCSV: {
         id: 'iaso.snt_malaria.scenario.importCSV',
