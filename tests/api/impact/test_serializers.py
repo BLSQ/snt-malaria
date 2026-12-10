@@ -149,6 +149,9 @@ class ScenarioImpactSerializerTestCase(SNTMalariaTestCase):
             prevalence_rate=_metric(0.05, 0.04, 0.06),
             direct_deaths=_metric(2.0, 1.5, 2.5),
             number_uncomplicated_cases=_metric(80.0, 70.0, 90.0),
+            incidence=_metric(200.0, 180.0, 220.0),
+            uncomplicated_incidence=_metric(160.0, 140.0, 180.0),
+            severe_incidence=_metric(20.0, 16.0, 24.0),
             by_year=[
                 YearImpactMetrics(
                     year=2025,
@@ -188,6 +191,9 @@ class ScenarioImpactSerializerTestCase(SNTMalariaTestCase):
         self._assert_metric(data["prevalence_rate"], 0.05, 0.04, 0.06)
         self._assert_metric(data["direct_deaths"], 2.0, 1.5, 2.5)
         self._assert_metric(data["number_uncomplicated_cases"], 80.0, 70.0, 90.0)
+        self._assert_metric(data["incidence"], 200.0, 180.0, 220.0)
+        self._assert_metric(data["uncomplicated_incidence"], 160.0, 140.0, 180.0)
+        self._assert_metric(data["severe_incidence"], 20.0, 16.0, 24.0)
 
         self.assertEqual(len(data["by_year"]), 1)
         year = data["by_year"][0]

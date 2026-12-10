@@ -66,6 +66,34 @@ class AggregateMetricsTestCase(SNTMalariaTestCase):
         metrics = [OrgUnitImpactMetrics(org_unit_id=1, number_cases=_metric(100.0))]
         self.assertIsNone(_aggregate_metrics(metrics).number_uncomplicated_cases.value)
 
+    def test_weights_incidences_by_population(self):
+        metrics = [
+            OrgUnitImpactMetrics(
+                org_unit_id=1,
+                population=1000.0,
+                incidence=_metric(300.0, 200.0, 400.0),
+                uncomplicated_incidence=_metric(290.0),
+                severe_incidence=_metric(10.0),
+            ),
+            OrgUnitImpactMetrics(
+                org_unit_id=2,
+                population=3000.0,
+                incidence=_metric(100.0, 80.0, 120.0),
+                uncomplicated_incidence=_metric(98.0),
+                severe_incidence=_metric(2.0),
+            ),
+        ]
+        result = _aggregate_metrics(metrics)
+        self.assertAlmostEqual(result.incidence.value, 150.0)
+        self.assertAlmostEqual(result.incidence.lower, 110.0)
+        self.assertAlmostEqual(result.incidence.upper, 190.0)
+        self.assertAlmostEqual(result.uncomplicated_incidence.value, 146.0)
+        self.assertAlmostEqual(result.severe_incidence.value, 4.0)
+
+    def test_incidence_stays_empty_when_no_entry_provides_it(self):
+        metrics = [OrgUnitImpactMetrics(org_unit_id=1, population=1000.0, incidence=_metric(300.0))]
+        self.assertIsNone(_aggregate_metrics(metrics).uncomplicated_incidence.value)
+
     def test_averages_prevalence_rate(self):
         metrics = [
             OrgUnitImpactMetrics(
@@ -190,6 +218,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
                     year=2025,
                     population=1000.0,
                     number_cases=_metric(100.0),
+                    incidence=_metric(100.0),
                     number_severe_cases=_metric(10.0),
                     prevalence_rate=_metric(0.04),
                     direct_deaths=_metric(2.0),
@@ -198,6 +227,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
                     year=2026,
                     population=1100.0,
                     number_cases=_metric(110.0),
+                    incidence=_metric(200.0),
                     number_severe_cases=_metric(11.0),
                     prevalence_rate=_metric(0.05),
                     direct_deaths=_metric(3.0),
@@ -208,6 +238,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
                     year=2025,
                     population=2000.0,
                     number_cases=_metric(200.0),
+                    incidence=_metric(150.0),
                     number_severe_cases=_metric(20.0),
                     prevalence_rate=_metric(0.06),
                     direct_deaths=_metric(4.0),
@@ -216,6 +247,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
                     year=2026,
                     population=2100.0,
                     number_cases=_metric(210.0),
+                    incidence=_metric(250.0),
                     number_severe_cases=_metric(21.0),
                     prevalence_rate=_metric(0.07),
                     direct_deaths=_metric(5.0),
@@ -226,6 +258,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
                     year=2025,
                     population=3000.0,
                     number_cases=_metric(300.0),
+                    incidence=_metric(50.0),
                     number_severe_cases=_metric(30.0),
                     prevalence_rate=_metric(0.08),
                     direct_deaths=_metric(6.0),
@@ -234,6 +267,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
                     year=2026,
                     population=3100.0,
                     number_cases=_metric(310.0),
+                    incidence=_metric(60.0),
                     number_severe_cases=_metric(31.0),
                     prevalence_rate=_metric(0.09),
                     direct_deaths=_metric(7.0),
@@ -271,6 +305,8 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         self.assertEqual(result.number_severe_cases.value, 123.0)
         self.assertAlmostEqual(result.prevalence_rate.value, 881 / 12300)
         self.assertEqual(result.direct_deaths.value, 27.0)
+        # incidence weighted by population: (100*1000+200*1100+150*2000+250*2100+50*3000+60*3100) / 12300
+        self.assertAlmostEqual(result.incidence.value, 1_481_000 / 12300)
 
         # -- by_year breakdown --
         self.assertEqual(len(result.by_year), 2)
@@ -285,6 +321,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         self.assertEqual(len(year_2025.org_units), 3)
         ou_2025 = {ou.org_unit_id: ou for ou in year_2025.org_units}
         self.assertEqual(ou_2025[self.district1.id].number_cases.value, 100.0)
+        self.assertEqual(ou_2025[self.district1.id].incidence.value, 100.0)
         self.assertEqual(ou_2025[self.district2.id].number_cases.value, 200.0)
         self.assertEqual(ou_2025[self.district3.id].number_cases.value, 300.0)
 
@@ -310,6 +347,8 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         self.assertEqual(agg[self.district1.id].number_severe_cases.value, 21.0)
         self.assertAlmostEqual(agg[self.district1.id].prevalence_rate.value, 95 / 2100)
         self.assertEqual(agg[self.district1.id].direct_deaths.value, 5.0)
+        # incidence (100*1000 + 200*1100) / 2100
+        self.assertAlmostEqual(agg[self.district1.id].incidence.value, 320_000 / 2100)
 
         # District 2: cases 200+210=410, prevalence (0.06*2000 + 0.07*2100) / 4100
         self.assertEqual(agg[self.district2.id].number_cases.value, 410.0)

@@ -5,6 +5,7 @@ import { GetMapHoverCardActions } from '../../../../components/hoverCard/MapHove
 import { MESSAGES } from '../../../messages';
 import { useComparisonDataContext } from '../../ComparisonDataContext';
 import { MetricKey } from '../../types';
+import { isShownInCaseMode } from '../../utils/caseMode';
 import { useMetricConfig } from '../../utils/metricConfig';
 import {
     buildOrgUnitImpactRows,
@@ -26,11 +27,15 @@ export const useImpactDetailsExpansion = ({
         impactsByScenarioId,
         budgetsByScenarioId,
         deltaMode,
+        caseMode,
     } = useComparisonDataContext();
     const metricConfig = useMetricConfig();
     const metrics = useMemo(
-        () => Object.keys(metricConfig) as MetricKey[],
-        [metricConfig],
+        () =>
+            (Object.keys(metricConfig) as MetricKey[]).filter(metric =>
+                isShownInCaseMode(metric, caseMode),
+            ),
+        [metricConfig, caseMode],
     );
     const isBaseline = scenarioId === baselineScenarioId;
     const baselineScenario = scenarios.find(

@@ -387,6 +387,11 @@ class SwissTPHMatchImpactBulkTests(TestCase):
 
         self.assertAlmostEqual(result.population, 50000.0)
 
+        # incidences per 1,000 people: cases / 50
+        self.assertAlmostEqual(result.incidence.value, (105.0 + 11.0) / 50)
+        self.assertAlmostEqual(result.uncomplicated_incidence.lower, 85.0 / 50)
+        self.assertAlmostEqual(result.severe_incidence.upper, 13.0 / 50)
+
     def _match_bern(self, provider):
         bulk = provider.match_impact_bulk(
             [MockOrgUnit(id=1, name="Bern")],
@@ -427,14 +432,14 @@ class SwissTPHMatchImpactBulkTests(TestCase):
         self.assertEqual(result.direct_deaths, default_result.direct_deaths)
 
     def test_meta_annotates_case_metrics_for_the_configured_case_counting(self):
-        case_metrics = {"number_cases", "number_uncomplicated_cases", "number_severe_cases"}
+        annotated_metrics = {"number_cases", "incidence", "severe_incidence"}
         default_meta = self.provider.get_meta()
         treated_meta = self._treated_cases_provider().get_meta()
 
         self.assertEqual(default_meta, SwissTPHImpactProvider.meta)
         self.assertEqual(treated_meta, SwissTPHImpactProvider.treated_cases_meta)
-        self.assertEqual(set(default_meta.metric_annotations), case_metrics)
-        self.assertEqual(set(treated_meta.metric_annotations), case_metrics)
+        self.assertEqual(set(default_meta.metric_annotations), annotated_metrics)
+        self.assertEqual(set(treated_meta.metric_annotations), annotated_metrics | {"number_severe_cases"})
         self.assertEqual(treated_meta.provider_key, "swisstph")
 
     def test_duplicate_rows_are_averaged_transparently(self):

@@ -801,5 +801,13 @@
     "iaso.snt_malaria.orgUnitTree.selectedCount": "{count} sur {total} sélectionnés",
     "iaso.snt_malaria.compareCustomize.areaTitle": "Zone géographique",
     "iaso.snt_malaria.compareCustomize.fixedCostsProratedNote": "Les coûts fixes sont répartis selon la part des districts sélectionnés",
-    "iaso.snt_malaria.orgUnitTree.selectAll": "Tout sélectionner"
+    "iaso.snt_malaria.orgUnitTree.selectAll": "Tout sélectionner",
+    "iaso.snt_malaria.impact.incidence": "Incidence",
+    "iaso.snt_malaria.impact.uncomplicatedIncidence": "Incidence cas simples",
+    "iaso.snt_malaria.impact.uncomplicatedIncidenceShort": "Incid. simples",
+    "iaso.snt_malaria.impact.severeIncidence": "Incidence cas graves",
+    "iaso.snt_malaria.impact.severeIncidenceShort": "Incid. graves",
+    "iaso.snt_malaria.compareCustomize.caseModeLabel": "Afficher les cas en",
+    "iaso.snt_malaria.compareCustomize.caseModeCases": "Nombres",
+    "iaso.snt_malaria.compareCustomize.caseModeIncidence": "Incidence"
 }

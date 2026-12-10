@@ -8,11 +8,10 @@ from functools import cache
 from importlib import metadata
 from typing import Any, Callable
 
-from django.utils.translation import gettext_lazy as _
-
 from iaso.models import OrgUnit
 from plugins.snt_malaria.models import ImpactProviderConfig, Intervention
 from plugins.snt_malaria.providers.impact.base import (
+    INCIDENCE_POPULATION_UNIT,
     BulkMatchResult,
     ImpactMetricWithConfidenceInterval,
     ImpactProvider,
@@ -25,6 +24,7 @@ from plugins.snt_malaria.providers.impact.base import (
     MatchWarnings,
     OrgUnitRef,
 )
+from plugins.snt_malaria.providers.impact.swisstph import ALL_CASES_ANNOTATIONS
 
 
 logger = logging.getLogger(__name__)
@@ -68,10 +68,7 @@ class SwissTPHEmulatorImpactProvider(ImpactProvider):
 
     meta = ImpactProviderMeta(
         provider_key=ImpactProviderConfig.ProviderKey.SWISSTPH_EMULATOR,
-        metric_annotations={
-            "number_cases": _("All malaria cases (uncomplicated + severe)"),
-            "number_uncomplicated_cases": _("All uncomplicated malaria cases"),
-        },
+        metric_annotations=ALL_CASES_ANNOTATIONS,
     )
 
     def __init__(self, config_id: int, config: dict, secret: str):
@@ -193,6 +190,9 @@ class SwissTPHEmulatorImpactProvider(ImpactProvider):
             number_cases=metric(lambda row: row["incidence"] * row["population"]),
             number_uncomplicated_cases=metric(lambda row: row["uncomplicated"] * row["population"]),
             number_severe_cases=metric(lambda row: row["severe"] * row["population"]),
+            incidence=metric(lambda row: row["incidence"] * INCIDENCE_POPULATION_UNIT),
+            uncomplicated_incidence=metric(lambda row: row["uncomplicated"] * INCIDENCE_POPULATION_UNIT),
+            severe_incidence=metric(lambda row: row["severe"] * INCIDENCE_POPULATION_UNIT),
             prevalence_rate=metric(lambda row: row["prevalence"]),
         )
 

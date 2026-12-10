@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 14:29+0000\n"
+"POT-Creation-Date: 2026-12-10 14:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -214,31 +214,37 @@ msgstr "Configuration - Lecture"
 msgid "Settings - Write"
 msgstr "Configuration - Écriture"
 
+#: plugins/snt_malaria/providers/impact/idm.py
 #: plugins/snt_malaria/providers/impact/swisstph.py
 #: plugins/snt_malaria/providers/impact/swisstph_emulator.py
-msgid "All malaria cases (uncomplicated + severe)"
-msgstr "Tous les cas de paludisme (simples + graves)"
+msgid "Per 1,000 people"
+msgstr "Pour 1 000 personnes"
 
 #: plugins/snt_malaria/providers/impact/swisstph.py
 #: plugins/snt_malaria/providers/impact/swisstph_emulator.py
-msgid "All uncomplicated malaria cases"
-msgstr "Tous les cas de paludisme simples"
+msgid "All cases (uncomp. + severe)"
+msgstr "Tous les cas (simples + graves)"
 
 #: plugins/snt_malaria/providers/impact/swisstph.py
-msgid "All severe malaria cases"
-msgstr "Tous les cas de paludisme graves"
+#: plugins/snt_malaria/providers/impact/swisstph_emulator.py
+msgid "All cases (uncomp. + severe) per 1,000 people"
+msgstr "Tous les cas (simples + graves) pour 1 000 personnes"
 
 #: plugins/snt_malaria/providers/impact/swisstph.py
-msgid "Cases treated by the health system (uncomplicated + severe)"
+msgid "Cases treated by the health system (uncomp. + severe)"
 msgstr "Cas traités par le système de santé (simples + graves)"
 
 #: plugins/snt_malaria/providers/impact/swisstph.py
-msgid "Uncomplicated cases treated by the health system"
-msgstr "Cas simples traités par le système de santé"
+msgid "Only cases treated by the health system"
+msgstr "Uniquement les cas traités par le système de santé"
 
 #: plugins/snt_malaria/providers/impact/swisstph.py
-msgid "Severe cases treated by the health system"
-msgstr "Cas graves traités par le système de santé"
+msgid "Cases treated by the health system (uncomp. + severe) per 1,000 people"
+msgstr "Cas traités par le système de santé (simples + graves) pour 1 000 personnes"
+
+#: plugins/snt_malaria/providers/impact/swisstph.py
+msgid "Only cases treated by the health system, per 1,000 people"
+msgstr "Uniquement les cas traités par le système de santé, pour 1 000 personnes"
 
 #: plugins/snt_malaria/providers/openhexa_data_layers.py
 #, python-brace-format
@@ -299,6 +305,24 @@ msgstr ""
 #, python-brace-format
 msgid "Data layer '{code}' is no longer defined in {filename}"
 msgstr "La couche de données '{code}' n'est plus définie dans {filename}"
+
+#~ msgid "All malaria cases (uncomplicated + severe)"
+#~ msgstr "Tous les cas de paludisme (simples + graves)"
+
+#~ msgid "All uncomplicated malaria cases"
+#~ msgstr "Tous les cas de paludisme simples"
+
+#~ msgid "All severe malaria cases"
+#~ msgstr "Tous les cas de paludisme graves"
+
+#~ msgid "Cases treated by the health system (uncomplicated + severe)"
+#~ msgstr "Cas traités par le système de santé (simples + graves)"
+
+#~ msgid "Uncomplicated cases treated by the health system"
+#~ msgstr "Cas simples traités par le système de santé"
+
+#~ msgid "Severe cases treated by the health system"
+#~ msgstr "Cas graves traités par le système de santé"
 
 #, python-brace-format
 #~ msgid "Writing {count} values"

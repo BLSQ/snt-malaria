@@ -7,6 +7,7 @@ from iaso.models import OrgUnit
 from plugins.snt_malaria.models import ImpactProviderConfig, Intervention
 from plugins.snt_malaria.models.swisstph_impact import SwissTPHImpactData
 from plugins.snt_malaria.providers.impact.base import (
+    PER_1000_PEOPLE,
     BulkMatchResult,
     ImpactMetricWithConfidenceInterval,
     ImpactProvider,
@@ -17,8 +18,16 @@ from plugins.snt_malaria.providers.impact.base import (
     MatchResult,
     MatchWarnings,
     OrgUnitRef,
+    incidence_per_1000,
 )
 from plugins.snt_malaria.providers.impact.db import ensure_db_connection
+
+
+ALL_CASES_ANNOTATIONS = {
+    "number_cases": _("All cases (uncomp. + severe)"),
+    "incidence": _("All cases (uncomp. + severe) per 1,000 people"),
+    "severe_incidence": PER_1000_PEOPLE,
+}
 
 
 KNOWN_DEPLOYED_COLUMNS = {
@@ -61,18 +70,15 @@ class SwissTPHImpactProvider(ImpactProvider):
 
     meta = ImpactProviderMeta(
         provider_key=ImpactProviderConfig.ProviderKey.SWISSTPH,
-        metric_annotations={
-            "number_cases": _("All malaria cases (uncomplicated + severe)"),
-            "number_uncomplicated_cases": _("All uncomplicated malaria cases"),
-            "number_severe_cases": _("All severe malaria cases"),
-        },
+        metric_annotations=ALL_CASES_ANNOTATIONS,
     )
     treated_cases_meta = ImpactProviderMeta(
         provider_key=ImpactProviderConfig.ProviderKey.SWISSTPH,
         metric_annotations={
-            "number_cases": _("Cases treated by the health system (uncomplicated + severe)"),
-            "number_uncomplicated_cases": _("Uncomplicated cases treated by the health system"),
-            "number_severe_cases": _("Severe cases treated by the health system"),
+            "number_cases": _("Cases treated by the health system (uncomp. + severe)"),
+            "number_severe_cases": _("Only cases treated by the health system"),
+            "incidence": _("Cases treated by the health system (uncomp. + severe) per 1,000 people"),
+            "severe_incidence": _("Only cases treated by the health system, per 1,000 people"),
         },
     )
 
@@ -178,14 +184,19 @@ class SwissTPHImpactProvider(ImpactProvider):
             matched_references.add(row[self._admin_field])
             uncomplicated_cases = self._build_metric(row, self._uncomp_field)
             severe_cases = self._build_metric(row, self._severe_field)
+            cases = uncomplicated_cases + severe_cases
+            population = row["mean_n_host"] or 0
             results.setdefault(org_unit.id, []).append(
                 ImpactResult(
                     year=row["year"],
-                    number_cases=uncomplicated_cases + severe_cases,
+                    number_cases=cases,
                     number_uncomplicated_cases=uncomplicated_cases,
                     number_severe_cases=severe_cases,
+                    incidence=incidence_per_1000(cases, population),
+                    uncomplicated_incidence=incidence_per_1000(uncomplicated_cases, population),
+                    severe_incidence=incidence_per_1000(severe_cases, population),
                     prevalence_rate=self._build_metric(row, "prevalence_rate"),
-                    population=row["mean_n_host"] or 0,
+                    population=population,
                     direct_deaths=self._build_metric(row, "expected_direct_deaths"),
                 )
             )

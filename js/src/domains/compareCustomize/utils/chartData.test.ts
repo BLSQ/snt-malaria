@@ -32,6 +32,9 @@ const makeYear = (
     number_uncomplicated_cases: metric(null),
     number_severe_cases: metric(null),
     prevalence_rate: metric(null),
+    incidence: metric(null),
+    uncomplicated_incidence: metric(null),
+    severe_incidence: metric(null),
     org_units: [],
     ...overrides,
 });

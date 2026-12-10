@@ -432,6 +432,18 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.compareCustomize.deltaModeAbsolute',
         defaultMessage: 'Absolute',
     },
+    caseModeLabel: {
+        id: 'iaso.snt_malaria.compareCustomize.caseModeLabel',
+        defaultMessage: 'Show cases as',
+    },
+    caseModeCases: {
+        id: 'iaso.snt_malaria.compareCustomize.caseModeCases',
+        defaultMessage: 'Counts',
+    },
+    caseModeIncidence: {
+        id: 'iaso.snt_malaria.compareCustomize.caseModeIncidence',
+        defaultMessage: 'Incidence',
+    },
     yearModeRange: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeRange',
         defaultMessage: 'Range',
@@ -588,6 +600,26 @@ export const MESSAGES = defineMessages({
     impactUncomplicatedCasesShort: {
         id: 'iaso.snt_malaria.impact.uncomplicatedCasesShort',
         defaultMessage: 'Uncomp. cases',
+    },
+    impactIncidence: {
+        id: 'iaso.snt_malaria.impact.incidence',
+        defaultMessage: 'Incidence',
+    },
+    impactUncomplicatedIncidence: {
+        id: 'iaso.snt_malaria.impact.uncomplicatedIncidence',
+        defaultMessage: 'Uncomplicated incidence',
+    },
+    impactUncomplicatedIncidenceShort: {
+        id: 'iaso.snt_malaria.impact.uncomplicatedIncidenceShort',
+        defaultMessage: 'Uncomp. incidence',
+    },
+    impactSevereIncidence: {
+        id: 'iaso.snt_malaria.impact.severeIncidence',
+        defaultMessage: 'Severe incidence',
+    },
+    impactSevereIncidenceShort: {
+        id: 'iaso.snt_malaria.impact.severeIncidenceShort',
+        defaultMessage: 'Severe incidence',
     },
     impactTotalCosts: {
         id: 'iaso.snt_malaria.impact.totalCosts',
