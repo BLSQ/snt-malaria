@@ -150,6 +150,16 @@ export const MetricsSummary: FC = () => {
             : impactsByScenarioId.get(baselineId),
     );
 
+    const getCaseAnnotation = (metric: ImpactMetricKey) => {
+        const annotation = metricAnnotations?.[metric];
+        if (!isIncidence || isSingleYear) return annotation;
+        return annotation
+            ? formatMessage(MESSAGES.impactAnnotatedYearlyAverageNote, {
+                  annotation,
+              })
+            : formatMessage(MESSAGES.impactYearlyAverageNote);
+    };
+
     return (
         <Grid container spacing={1}>
             <MetricCard
@@ -158,7 +168,7 @@ export const MetricsSummary: FC = () => {
                 isLoading={isImpactLoading}
                 entries={casesEntries}
                 keyPrefix="cases"
-                annotation={metricAnnotations?.[casesMetric]}
+                annotation={getCaseAnnotation(casesMetric)}
             />
             <MetricCard
                 title={metricConfig[severeCasesMetric].label}
@@ -166,7 +176,7 @@ export const MetricsSummary: FC = () => {
                 isLoading={isImpactLoading}
                 entries={severeCasesEntries}
                 keyPrefix="severe"
-                annotation={metricAnnotations?.[severeCasesMetric]}
+                annotation={getCaseAnnotation(severeCasesMetric)}
             />
             {isSingleYear ? (
                 <MetricCard

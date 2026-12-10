@@ -556,6 +556,14 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.impact.pfprEvolution',
         defaultMessage: 'PfPR evolution',
     },
+    impactYearlyAverageNote: {
+        id: 'iaso.snt_malaria.impact.yearlyAverageNote',
+        defaultMessage: 'Yearly average',
+    },
+    impactAnnotatedYearlyAverageNote: {
+        id: 'iaso.snt_malaria.impact.annotatedYearlyAverageNote',
+        defaultMessage: '{annotation}, yearly average',
+    },
     impactPfprEvolutionNote: {
         id: 'iaso.snt_malaria.impact.pfprEvolutionNote',
         defaultMessage: 'Change from {firstYear} to {lastYear}',

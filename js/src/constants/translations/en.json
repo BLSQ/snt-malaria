@@ -811,5 +811,7 @@
     "iaso.snt_malaria.compareCustomize.caseModeLabel": "Show cases as",
     "iaso.snt_malaria.compareCustomize.caseModeCases": "Counts",
     "iaso.snt_malaria.compareCustomize.caseModeIncidence": "Incidence",
-    "iaso.snt_malaria.impact.pfprEvolutionNote": "Change from {firstYear} to {lastYear}"
+    "iaso.snt_malaria.impact.pfprEvolutionNote": "Change from {firstYear} to {lastYear}",
+    "iaso.snt_malaria.impact.yearlyAverageNote": "Yearly average",
+    "iaso.snt_malaria.impact.annotatedYearlyAverageNote": "{annotation}, yearly average"
 }
