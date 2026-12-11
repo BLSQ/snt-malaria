@@ -226,7 +226,7 @@ class ScenarioRule(models.Model):
 
         org_units = get_intervention_org_units(account)
 
-        metric_values = MetricValue.objects.filter(metric_type__account=account, org_unit_id__isnull=False)
+        metric_values = MetricValue.objects.visible_to(account).filter(org_unit_id__isnull=False)
 
         data_layer_years = {int(mt_id): year for mt_id, year in (data_layer_years or {}).items()}
 

@@ -185,7 +185,7 @@ class InterventionCostBreakdownLineWriteSerializer(serializers.ModelSerializer):
             fields["intervention"].queryset = Intervention.objects.filter(
                 intervention_category__account=account,
             )
-            fields["population_layer"].queryset = MetricType.objects.filter(account=account)
+            fields["population_layer"].queryset = MetricType.objects.visible_to(account)
         return fields
 
     def _current_value(self, attrs, field):
