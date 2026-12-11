@@ -12,6 +12,7 @@
 ## Backend
 
 - Favor fat serializers / thin views: validation and persistence logic (including `transaction.atomic()` for delete+recreate patterns) belongs in the serializer's `validate_*` / `save()` methods. Views should just call `serializer.is_valid()` / `serializer.save()` and return the response.
+- Don't use Django signals. When IASO needs plugin behaviour, add a hook in `iaso/plugins.py` that calls the function of the same name in each active plugin's `plugin_settings.py` (like `set_up_account`); the plugin function imports its code locally.
 
 ## Testing
 
