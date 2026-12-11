@@ -60,4 +60,4 @@ class AccountSettingsSerializer(serializers.ModelSerializer):
             scoped_out = OrgUnitType.objects.filter(projects__account=account).distinct()
             self.fields["focus_org_unit_type_id"].queryset = scoped_out
             self.fields["intervention_org_unit_type_id"].queryset = scoped_out
-            self.fields["default_population_id"].queryset = MetricType.objects.filter(account=account)
+            self.fields["default_population_id"].queryset = MetricType.objects.visible_to(account)

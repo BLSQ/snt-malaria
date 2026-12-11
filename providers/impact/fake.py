@@ -27,7 +27,7 @@ from typing import Final
 
 from django.utils import timezone
 
-from iaso.models import MetricType, MetricValue, OrgUnit
+from iaso.models import Account, MetricType, MetricValue, OrgUnit
 from plugins.snt_malaria.models import ImpactProviderConfig, Intervention
 from plugins.snt_malaria.providers.impact.base import (
     BulkMatchResult,
@@ -157,11 +157,11 @@ class FakeImpactProvider(ImpactProvider):
         if not population_metric_code:
             raise IncompleteConfigError("population_metric_code is required")
         self._population_metric_code: str = population_metric_code
-        self._account_id = self._resolve_account_id(config_id)
+        self._account = self._resolve_account(config_id)
 
     @staticmethod
-    def _resolve_account_id(config_id: int) -> int:
-        return ImpactProviderConfig.objects.values_list("account_id", flat=True).get(id=config_id)
+    def _resolve_account(config_id: int) -> Account:
+        return ImpactProviderConfig.objects.select_related("account").get(id=config_id).account
 
     @property
     def supports_bulk(self) -> bool:
@@ -254,12 +254,12 @@ class FakeImpactProvider(ImpactProvider):
         Missing org units are simply absent from the result; callers use
         that to emit ``org_units_not_found`` warnings.
         """
-        metric_type = MetricType.objects.filter(account_id=self._account_id, code=self._population_metric_code).first()
+        metric_type = MetricType.objects.visible_to(self._account).filter(code=self._population_metric_code).first()
         if metric_type is None:
             logger.warning(
                 "FakeImpactProvider: MetricType with code %r not found for account %s",
                 self._population_metric_code,
-                self._account_id,
+                self._account.id,
             )
             return {}
 

@@ -50,7 +50,7 @@ class CompositeLayerAIViewSet(AIChatAttachmentViewSetMixin, viewsets.ViewSet):
             return Response({"error": self.API_KEY_MISSING_ERROR}, status=status.HTTP_400_BAD_REQUEST)
 
         metric_types = list(
-            MetricType.objects.filter(account=account, is_utility=False).values("id", "name", "description")
+            MetricType.objects.visible_to(account).filter(is_utility=False).values("id", "name", "description")
         )
 
         # Which years each layer has data for (never the values themselves), so the prompt can
