@@ -7,6 +7,8 @@ from iaso.models import OrgUnit
 from plugins.snt_malaria.models import ImpactProviderConfig, Intervention
 from plugins.snt_malaria.models.idm_impact import IDMAdminInfo, IDMAgeGroup, IDMInterventionPackage, IDMModelOutput
 from plugins.snt_malaria.providers.impact.base import (
+    INCIDENCE_POPULATION_UNIT,
+    PER_1000_PEOPLE,
     BulkMatchResult,
     DataIntegrityError,
     ImpactMetricWithConfidenceInterval,
@@ -57,7 +59,13 @@ class IDMImpactProvider(ImpactProvider):
     intervention deployment status.
     """
 
-    meta = ImpactProviderMeta(provider_key=ImpactProviderConfig.ProviderKey.IDM)
+    meta = ImpactProviderMeta(
+        provider_key=ImpactProviderConfig.ProviderKey.IDM,
+        metric_annotations={
+            "incidence": PER_1000_PEOPLE,
+            "severe_incidence": PER_1000_PEOPLE,
+        },
+    )
 
     def __init__(self, config_id: int, config: dict, secret: str):
         super().__init__(config_id, config, secret)
@@ -81,16 +89,27 @@ class IDMImpactProvider(ImpactProvider):
         return True
 
     @staticmethod
-    def _incidence_to_count(incidence, population):
-        """Convert an incidence rate (per 1,000 person-years) to an absolute count.
+    def _incidence_to_count(
+        incidence: ImpactMetricWithConfidenceInterval, population: float
+    ) -> ImpactMetricWithConfidenceInterval:
+        """Convert an incidence (per 1,000 people) to an absolute count.
 
         This is a temporary workaround. IDM should provide absolute counts
         directly so we don't carry the responsibility of potentially incorrect
         rate-to-count conversions.
         """
-        if incidence is not None and population:
-            return float(incidence) * population / 1000
-        return None
+        if not population:
+            return ImpactMetricWithConfidenceInterval()
+        return incidence / (INCIDENCE_POPULATION_UNIT / population)
+
+    @staticmethod
+    def _rate_metric(row: dict, field: str) -> ImpactMetricWithConfidenceInterval:
+        def to_float(value):
+            return float(value) if value is not None else None
+
+        return ImpactMetricWithConfidenceInterval(
+            to_float(row[field]), to_float(row[f"{field}_lower"]), to_float(row[f"{field}_higher"])
+        )
 
     def match_impact(self, org_unit, interventions, age_group, year_from=None, year_to=None):
         bulk = self.match_impact_bulk([org_unit], interventions, age_group, year_from, year_to)
@@ -186,24 +205,16 @@ class IDMImpactProvider(ImpactProvider):
             else:
                 pop = row["admin_info_ref__population"] or 0
 
+            incidence = self._rate_metric(row, "clinical_incidence")
+            severe_incidence = self._rate_metric(row, "severe_incidence")
             results[ou_id].append(
                 ImpactResult(
                     year=row["year"],
-                    number_cases=ImpactMetricWithConfidenceInterval(
-                        self._incidence_to_count(row["clinical_incidence"], pop),
-                        self._incidence_to_count(row["clinical_incidence_lower"], pop),
-                        self._incidence_to_count(row["clinical_incidence_higher"], pop),
-                    ),
-                    number_severe_cases=ImpactMetricWithConfidenceInterval(
-                        self._incidence_to_count(row["severe_incidence"], pop),
-                        self._incidence_to_count(row["severe_incidence_lower"], pop),
-                        self._incidence_to_count(row["severe_incidence_higher"], pop),
-                    ),
-                    prevalence_rate=ImpactMetricWithConfidenceInterval(
-                        float(row["prevalence"]) if row["prevalence"] is not None else None,
-                        float(row["prevalence_lower"]) if row["prevalence_lower"] is not None else None,
-                        float(row["prevalence_higher"]) if row["prevalence_higher"] is not None else None,
-                    ),
+                    number_cases=self._incidence_to_count(incidence, pop),
+                    number_severe_cases=self._incidence_to_count(severe_incidence, pop),
+                    incidence=incidence,
+                    severe_incidence=severe_incidence,
+                    prevalence_rate=self._rate_metric(row, "prevalence"),
                     population=pop,
                     direct_deaths=ImpactMetricWithConfidenceInterval(),
                 )

@@ -135,8 +135,9 @@ class SwissTPHEmulatorMetadataTests(SimpleTestCase):
         self.assertEqual(
             {metric: str(text) for metric, text in annotations.items()},
             {
-                "number_cases": "All malaria cases (uncomplicated + severe)",
-                "number_uncomplicated_cases": "All uncomplicated malaria cases",
+                "number_cases": "All cases (uncomp. + severe)",
+                "incidence": "All cases (uncomp. + severe) per 1,000 people",
+                "severe_incidence": "Per 1,000 people",
             },
         )
 
@@ -199,6 +200,9 @@ class SwissTPHEmulatorMatchImpactBulkTests(SimpleTestCase):
         self.assertEqual(result.number_cases, ImpactMetricWithConfidenceInterval(563.0625, 281.53125, 844.59375))
         self.assertEqual(result.number_uncomplicated_cases, ImpactMetricWithConfidenceInterval(500.5, 250.25, 750.75))
         self.assertEqual(result.number_severe_cases, ImpactMetricWithConfidenceInterval(62.5625, 31.28125, 93.84375))
+        self.assertEqual(result.incidence, ImpactMetricWithConfidenceInterval(562.5, 281.25, 843.75))
+        self.assertEqual(result.uncomplicated_incidence, ImpactMetricWithConfidenceInterval(500.0, 250.0, 750.0))
+        self.assertEqual(result.severe_incidence, ImpactMetricWithConfidenceInterval(62.5, 31.25, 93.75))
         self.assertEqual(result.prevalence_rate, ImpactMetricWithConfidenceInterval(0.25, 0.125, 0.375))
         self.assertEqual(result.direct_deaths, ImpactMetricWithConfidenceInterval())
 

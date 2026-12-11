@@ -1,6 +1,9 @@
 import React, { FC, ReactNode, useMemo, useState } from 'react';
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
+import NumbersOutlinedIcon from '@mui/icons-material/NumbersOutlined';
+import PercentOutlinedIcon from '@mui/icons-material/PercentOutlined';
 import RemoveOutlinedIcon from '@mui/icons-material/RemoveOutlined';
+import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
 import Box from '@mui/material/Box/Box';
 import { blueGrey } from '@mui/material/colors';
 import IconButton from '@mui/material/IconButton/IconButton';
@@ -12,12 +15,38 @@ import InputComponent from 'Iaso/components/forms/InputComponent';
 import { SxStyles } from 'Iaso/types/general';
 import { DropdownOptions } from 'Iaso/types/utils';
 import { ColorDot } from '../../../components/ColorDot';
+import { ModeToggle, ModeToggleOption } from '../../../components/ModeToggle';
 import { MESSAGES } from '../../messages';
-import { DeltaMode, ScenarioId, YearMode } from '../types';
+import { CaseMode, DeltaMode, ScenarioId, YearMode } from '../types';
 import { getScenarioColor } from '../utils/colors';
 import { ConfigurationPanelLayoutContext } from './ConfigurationPanelLayoutContext';
-import { DeltaModeSelection } from './DeltaModeSelection';
 import { YearSelection } from './YearSelection';
+
+const DELTA_MODE_OPTIONS: ModeToggleOption<DeltaMode>[] = [
+    {
+        value: 'relative',
+        icon: PercentOutlinedIcon,
+        label: MESSAGES.deltaModeRelative,
+    },
+    {
+        value: 'absolute',
+        icon: NumbersOutlinedIcon,
+        label: MESSAGES.deltaModeAbsolute,
+    },
+];
+
+const CASE_MODE_OPTIONS: ModeToggleOption<CaseMode>[] = [
+    {
+        value: 'cases',
+        icon: NumbersOutlinedIcon,
+        label: MESSAGES.caseModeCases,
+    },
+    {
+        value: 'incidence',
+        icon: ShowChartOutlinedIcon,
+        label: MESSAGES.caseModeIncidence,
+    },
+];
 
 type Props = {
     baselineScenarioId: ScenarioId;
@@ -43,6 +72,8 @@ type Props = {
     onAgeGroupChange?: (_key: string, value: unknown) => void;
     deltaMode?: DeltaMode;
     onDeltaModeChange?: (mode: DeltaMode) => void;
+    caseMode?: CaseMode;
+    onCaseModeChange?: (mode: CaseMode) => void;
     orgUnitSelector?: ReactNode;
     children?: ReactNode;
 };
@@ -173,6 +204,8 @@ export const ConfigurationPanel: FC<Props> = ({
     onAgeGroupChange,
     deltaMode,
     onDeltaModeChange,
+    caseMode,
+    onCaseModeChange,
     orgUnitSelector,
     children,
 }) => {
@@ -193,7 +226,8 @@ export const ConfigurationPanel: FC<Props> = ({
             ageGroups.length > 0 &&
             selectedAgeGroup &&
             onAgeGroupChange) ||
-        (deltaMode && onDeltaModeChange);
+        (deltaMode && onDeltaModeChange) ||
+        (caseMode && onCaseModeChange);
 
     return (
         <Box sx={styles.card}>
@@ -330,9 +364,19 @@ export const ConfigurationPanel: FC<Props> = ({
                                 </Box>
                             )}
                         {deltaMode && onDeltaModeChange && (
-                            <DeltaModeSelection
-                                deltaMode={deltaMode}
-                                onDeltaModeChange={onDeltaModeChange}
+                            <ModeToggle
+                                label={MESSAGES.deltaModeLabel}
+                                value={deltaMode}
+                                options={DELTA_MODE_OPTIONS}
+                                onChange={onDeltaModeChange}
+                            />
+                        )}
+                        {caseMode && onCaseModeChange && (
+                            <ModeToggle
+                                label={MESSAGES.caseModeLabel}
+                                value={caseMode}
+                                options={CASE_MODE_OPTIONS}
+                                onChange={onCaseModeChange}
                             />
                         )}
                     </Box>

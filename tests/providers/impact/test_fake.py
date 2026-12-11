@@ -353,6 +353,14 @@ class FakeProviderMatchImpactTests(SNTMalariaTestCase):
         self.assertLess(metric.lower, metric.value)
         self.assertGreater(metric.upper, metric.value)
 
+    def test_incidences_are_cases_per_1000_people(self):
+        result = self._bulk([self.intervention_3]).results[self.ou1.id][0]
+        assert result.number_cases.value is not None and result.number_severe_cases.value is not None
+        self.assertAlmostEqual(result.incidence.value, result.number_cases.value / result.population * 1000)
+        self.assertAlmostEqual(
+            result.severe_incidence.value, result.number_severe_cases.value / result.population * 1000
+        )
+
     def test_confidence_interval_halfwidth_grows_with_forecast_horizon(self):
         """Uncertainty should compound into the future, so each metric's
         CI halfwidth (as a fraction of the central value) must be strictly

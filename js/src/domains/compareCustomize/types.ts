@@ -27,6 +27,9 @@ export const ImpactMetricKey = {
     Cases: 'number_cases',
     UncomplicatedCases: 'number_uncomplicated_cases',
     SevereCases: 'number_severe_cases',
+    Incidence: 'incidence',
+    UncomplicatedIncidence: 'uncomplicated_incidence',
+    SevereIncidence: 'severe_incidence',
     PrevalenceRate: 'prevalence_rate',
 } as const;
 
@@ -100,6 +103,8 @@ export type ScenarioImpactMetrics = ImpactMetrics & {
 export type YearMode = 'range' | 'single';
 
 export type DeltaMode = 'relative' | 'absolute';
+
+export type CaseMode = 'cases' | 'incidence';
 
 export type ScenarioYearRange = {
     scenario: ScenarioDisplay;

@@ -3,8 +3,14 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext_lazy as _
+
 from iaso.models import OrgUnit
 from plugins.snt_malaria.models import Intervention
+
+
+INCIDENCE_POPULATION_UNIT = 1000
+PER_1000_PEOPLE = _("Per 1,000 people")
 
 
 @dataclass(frozen=True)
@@ -81,6 +87,19 @@ class ImpactResult:
     number_uncomplicated_cases: ImpactMetricWithConfidenceInterval = field(
         default_factory=ImpactMetricWithConfidenceInterval
     )
+    incidence: ImpactMetricWithConfidenceInterval = field(default_factory=ImpactMetricWithConfidenceInterval)
+    uncomplicated_incidence: ImpactMetricWithConfidenceInterval = field(
+        default_factory=ImpactMetricWithConfidenceInterval
+    )
+    severe_incidence: ImpactMetricWithConfidenceInterval = field(default_factory=ImpactMetricWithConfidenceInterval)
+
+
+def incidence_per_1000(
+    cases: ImpactMetricWithConfidenceInterval, population: float | None
+) -> ImpactMetricWithConfidenceInterval:
+    if not population:
+        return ImpactMetricWithConfidenceInterval()
+    return cases / (population / INCIDENCE_POPULATION_UNIT)
 
 
 @dataclass

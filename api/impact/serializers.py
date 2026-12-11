@@ -46,6 +46,9 @@ class ImpactMetricsSerializer(serializers.Serializer):
     prevalence_rate = MetricWithCISerializer()
     direct_deaths = MetricWithCISerializer()
     number_uncomplicated_cases = MetricWithCISerializer()
+    incidence = MetricWithCISerializer()
+    uncomplicated_incidence = MetricWithCISerializer()
+    severe_incidence = MetricWithCISerializer()
 
 
 class OrgUnitMetricsSerializer(ImpactMetricsSerializer):

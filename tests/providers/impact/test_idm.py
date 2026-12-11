@@ -551,6 +551,8 @@ class IDMDatabaseIntegrationTests(TestCase):
         # Rate-to-count uses population_u5 (75_000), not population (500_000).
         self.assertAlmostEqual(result.number_cases.value, 95.0 * 75_000 / 1000, places=1)
         self.assertAlmostEqual(result.number_severe_cases.value, 9.5 * 75_000 / 1000, places=1)
+        self.assertAlmostEqual(result.incidence.value, 95.0)
+        self.assertAlmostEqual(result.severe_incidence.value, 9.5)
 
     def test_name_fallback_when_no_mapping(self):
         """Without an impact mapping, the org unit name is used directly to match admin_2_name."""

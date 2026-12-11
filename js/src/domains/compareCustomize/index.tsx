@@ -32,6 +32,7 @@ import { usePrefetchYearsImpact } from './hooks/usePrefetchYearsImpact';
 import { useScenarioInterventions } from './hooks/useScenarioInterventions';
 import { useScenarioSelections } from './hooks/useScenarioSelections';
 import {
+    CaseMode,
     DeltaMode,
     ScenarioDisplay,
     ScenarioYearRange,
@@ -121,6 +122,7 @@ export const CompareCustomize: FC = () => {
     >(undefined);
     const [yearMode, setYearMode] = useState<YearMode>('range');
     const [deltaMode, setDeltaMode] = useState<DeltaMode>('relative');
+    const [caseMode, setCaseMode] = useState<CaseMode>('cases');
     const [selectedSingleYear, setSelectedSingleYear] = useState<
         number | undefined
     >(undefined);
@@ -292,6 +294,7 @@ export const CompareCustomize: FC = () => {
                 selectedOrgUnitIds={selectedOrgUnitIds}
                 providerMeta={providerMeta}
                 deltaMode={deltaMode}
+                caseMode={caseMode}
             >
                 <PageContainer sx={styles.pageContainer}>
                     <SidebarLayout>
@@ -349,6 +352,8 @@ export const CompareCustomize: FC = () => {
                                     onAgeGroupChange={handleAgeGroupChange}
                                     deltaMode={deltaMode}
                                     onDeltaModeChange={setDeltaMode}
+                                    caseMode={caseMode}
+                                    onCaseModeChange={setCaseMode}
                                     orgUnitSelector={
                                         <OrgUnitTreeSelect
                                             selectedIds={selectedOrgUnitIds}

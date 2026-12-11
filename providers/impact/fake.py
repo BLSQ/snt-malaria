@@ -41,6 +41,7 @@ from plugins.snt_malaria.providers.impact.base import (
     MatchResult,
     MatchWarnings,
     OrgUnitRef,
+    incidence_per_1000,
 )
 
 
@@ -318,11 +319,15 @@ class FakeImpactProvider(ImpactProvider):
         )
 
         halfwidth = _confidence_interval_halfwidth(years_elapsed)
+        number_cases = _with_confidence_interval(cases, halfwidth)
+        number_severe_cases = _with_confidence_interval(severe_cases, halfwidth)
         return ImpactResult(
             year=inputs.year,
             population=population,
-            number_cases=_with_confidence_interval(cases, halfwidth),
-            number_severe_cases=_with_confidence_interval(severe_cases, halfwidth),
+            number_cases=number_cases,
+            number_severe_cases=number_severe_cases,
+            incidence=incidence_per_1000(number_cases, population),
+            severe_incidence=incidence_per_1000(number_severe_cases, population),
             prevalence_rate=_with_confidence_interval(prevalence_rate, halfwidth),
             direct_deaths=_with_confidence_interval(direct_deaths, halfwidth),
         )

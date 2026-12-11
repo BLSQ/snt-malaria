@@ -1,6 +1,7 @@
 import React, { createContext, FC, ReactNode, useContext } from 'react';
 import { BudgetCalculationResponse } from '../planning/types/budget';
 import {
+    CaseMode,
     DeltaMode,
     ImpactProviderMeta,
     ScenarioImpactMetrics,
@@ -19,6 +20,7 @@ type ComparisonData = {
     selectedOrgUnitIds: number[] | undefined;
     providerMeta: ImpactProviderMeta | undefined;
     deltaMode: DeltaMode;
+    caseMode: CaseMode;
 };
 
 const ComparisonDataContext = createContext<ComparisonData | undefined>(

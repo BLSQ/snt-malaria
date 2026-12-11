@@ -432,6 +432,18 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.compareCustomize.deltaModeAbsolute',
         defaultMessage: 'Absolute',
     },
+    caseModeLabel: {
+        id: 'iaso.snt_malaria.compareCustomize.caseModeLabel',
+        defaultMessage: 'Show cases as',
+    },
+    caseModeCases: {
+        id: 'iaso.snt_malaria.compareCustomize.caseModeCases',
+        defaultMessage: 'Counts',
+    },
+    caseModeIncidence: {
+        id: 'iaso.snt_malaria.compareCustomize.caseModeIncidence',
+        defaultMessage: 'Incidence',
+    },
     yearModeRange: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeRange',
         defaultMessage: 'Range',
@@ -443,12 +455,12 @@ export const MESSAGES = defineMessages({
     yearModeRangeHint: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeRangeHint',
         defaultMessage:
-            'Data is aggregated over the selected years: cases and costs are summed, PfPR shows the evolution from the first to the last year.',
+            'Data is aggregated over the selected years: cases and costs are summed, incidence is the yearly average, PfPR shows the evolution from the first to the last year.',
     },
     yearModeSingleHint: {
         id: 'iaso.snt_malaria.compareCustomize.yearModeSingleHint',
         defaultMessage:
-            'The per-year chart and the target values are hidden, as they only apply to a range of years.',
+            'The per-year chart is hidden, as it only applies to a range of years.',
     },
     downloadCSVTemplate: {
         id: 'iaso.snt_malaria.scenario.downloadCSVTemplate',
@@ -544,6 +556,18 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.impact.pfprEvolution',
         defaultMessage: 'PfPR evolution',
     },
+    impactYearlyAverageNote: {
+        id: 'iaso.snt_malaria.impact.yearlyAverageNote',
+        defaultMessage: 'Yearly average',
+    },
+    impactAnnotatedYearlyAverageNote: {
+        id: 'iaso.snt_malaria.impact.annotatedYearlyAverageNote',
+        defaultMessage: '{annotation}, yearly average',
+    },
+    impactPfprEvolutionNote: {
+        id: 'iaso.snt_malaria.impact.pfprEvolutionNote',
+        defaultMessage: 'Change from {firstYear} to {lastYear}',
+    },
     impactPrevalenceRate: {
         id: 'iaso.snt_malaria.impact.prevalenceRate',
         defaultMessage: 'Prevalence rate',
@@ -589,9 +613,29 @@ export const MESSAGES = defineMessages({
         id: 'iaso.snt_malaria.impact.uncomplicatedCasesShort',
         defaultMessage: 'Uncomp. cases',
     },
+    impactIncidence: {
+        id: 'iaso.snt_malaria.impact.incidence',
+        defaultMessage: 'Incidence',
+    },
+    impactUncomplicatedIncidence: {
+        id: 'iaso.snt_malaria.impact.uncomplicatedIncidence',
+        defaultMessage: 'Uncomplicated incidence',
+    },
+    impactUncomplicatedIncidenceShort: {
+        id: 'iaso.snt_malaria.impact.uncomplicatedIncidenceShort',
+        defaultMessage: 'Uncomp. incidence',
+    },
+    impactSevereIncidence: {
+        id: 'iaso.snt_malaria.impact.severeIncidence',
+        defaultMessage: 'Severe incidence',
+    },
+    impactSevereIncidenceShort: {
+        id: 'iaso.snt_malaria.impact.severeIncidenceShort',
+        defaultMessage: 'Severe incidence',
+    },
     impactTotalCosts: {
         id: 'iaso.snt_malaria.impact.totalCosts',
-        defaultMessage: 'Total Cumulative Costs (USD)',
+        defaultMessage: 'Total Costs (USD)',
     },
     importCSV: {
         id: 'iaso.snt_malaria.scenario.importCSV',

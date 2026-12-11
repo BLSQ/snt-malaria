@@ -69,6 +69,23 @@ const METRIC_CONFIG: Record<
         format: { notation: 'compact', maximumFractionDigits: 1 },
         positiveIsGreen: false,
     },
+    [MetricKey.Incidence]: {
+        label: MESSAGES.impactIncidence,
+        format: { maximumFractionDigits: 1 },
+        positiveIsGreen: false,
+    },
+    [MetricKey.UncomplicatedIncidence]: {
+        label: MESSAGES.impactUncomplicatedIncidence,
+        shortLabel: MESSAGES.impactUncomplicatedIncidenceShort,
+        format: { maximumFractionDigits: 1 },
+        positiveIsGreen: false,
+    },
+    [MetricKey.SevereIncidence]: {
+        label: MESSAGES.impactSevereIncidence,
+        shortLabel: MESSAGES.impactSevereIncidenceShort,
+        format: { maximumFractionDigits: 1 },
+        positiveIsGreen: false,
+    },
     [MetricKey.PrevalenceRate]: {
         label: MESSAGES.impactDifferenceMetricPrevalenceRate,
         shortLabel: MESSAGES.impactPrevalenceRateShort,
