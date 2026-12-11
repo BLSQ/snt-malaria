@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from iaso.models import get_account_config
 from iaso.utils.virus_scan.clamav import scan_uploaded_file_for_virus
 from iaso.utils.virus_scan.model import VirusScanStatus
 from plugins.snt_malaria.services.ai_chat import delete_file, upload_file
@@ -30,7 +31,7 @@ class AIChatAttachmentViewSetMixin:
     API_KEY_MISSING_ERROR: str
 
     def _get_api_key(self, request):
-        return request.user.iaso_profile.account.anthropic_api_key or None
+        return get_account_config(request.user.iaso_profile.account).anthropic_api_key
 
     @action(detail=False, methods=["post"], url_path="attachments")
     def upload_attachment(self, request):
