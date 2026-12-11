@@ -139,6 +139,7 @@ class Command(BaseCommand):
                     user=account_user,
                     description=f"{account.name} organizational units imported from GPKG",
                     task=None,
+                    account=account,
                 )
                 self.stdout.write(
                     self.style.SUCCESS(f"Successfully imported {total_imported} organizational units from GPKG")
