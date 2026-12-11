@@ -13,6 +13,7 @@ import { MESSAGES } from '../../../../messages';
 import { usePlanningContext } from '../../../contexts/PlanningContext';
 import { formatBigNumber } from '../../../libs/cost-utils';
 import { MetricTypeCriterion } from '../../../types/scenarioRule';
+import { isMapPanelEvent } from '../../interventionPlanMap/mapPanelInteraction';
 import {
     CriterionOperatorSelect,
     EQUAL_OPERATOR,
@@ -56,8 +57,12 @@ export const MatchingCriterionForm: FC<Props> = ({
     isFlashing = false,
 }) => {
     const { formatMessage } = useSafeIntl();
-    const { activeTab, mapMetricTypeId, setMapMetricTypeId, showMetricOnMap } =
-        usePlanningContext();
+    const {
+        activeTab,
+        criterionPreviewMetricTypeId,
+        showCriterionPreview,
+        hideCriterionPreview,
+    } = usePlanningContext();
     const isOrdinal = metricType?.legend_type === LegendTypes.ORDINAL;
 
     const scaleLabel = useMemo(() => {
@@ -89,22 +94,24 @@ export const MatchingCriterionForm: FC<Props> = ({
     const isShownOnMap =
         activeTab === 'map' &&
         metricType !== undefined &&
-        mapMetricTypeId === metricType.id;
+        criterionPreviewMetricTypeId === metricType.id;
 
-    const handleToggleOnMap = useCallback(() => {
-        if (isShownOnMap) {
-            setMapMetricTypeId(undefined);
-        } else if (metricType) {
-            showMetricOnMap(metricType.id);
+    const handleShowOnMap = useCallback(() => {
+        if (metricType) {
+            showCriterionPreview(metricType.id);
         }
-    }, [isShownOnMap, metricType, setMapMetricTypeId, showMetricOnMap]);
+    }, [metricType, showCriterionPreview]);
+
+    const handleHideFromMap = useCallback(() => {
+        if (metricType) {
+            hideCriterionPreview(metricType.id);
+        }
+    }, [hideCriterionPreview, metricType]);
 
     const handleRemove = useCallback(() => {
-        if (metricType && mapMetricTypeId === metricType.id) {
-            setMapMetricTypeId(undefined);
-        }
+        handleHideFromMap();
         onRemove();
-    }, [mapMetricTypeId, metricType, onRemove, setMapMetricTypeId]);
+    }, [handleHideFromMap, onRemove]);
 
     const handleValueChange = useCallback(
         (value: number | null) => onUpdateField('value', value ?? undefined),
@@ -116,13 +123,16 @@ export const MatchingCriterionForm: FC<Props> = ({
             Icon={LayersIcon}
             title={metricType?.name ?? ''}
             caption={scaleLabel}
+            selectedCaption={formatMessage(MESSAGES.criterionOnMap)}
             onRemove={handleRemove}
-            onClick={handleToggleOnMap}
-            clickHint={formatMessage(
+            onSelect={handleShowOnMap}
+            onDeselect={handleHideFromMap}
+            keepSelectedOn={isMapPanelEvent}
+            clickHint={
                 isShownOnMap
-                    ? MESSAGES.criterionHideOnMapHint
-                    : MESSAGES.criterionShowOnMapHint,
-            )}
+                    ? undefined
+                    : formatMessage(MESSAGES.criterionShowOnMapHint)
+            }
             isSelected={isShownOnMap}
             isFlashing={isFlashing}
         >

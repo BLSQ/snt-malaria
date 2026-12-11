@@ -5,6 +5,8 @@ export const ruleFormColors = {
     excludedBackground: '#FFEBEE',
 };
 
+export const TOKEN_BACKGROUND_VAR = '--rule-item-token-background';
+
 export const compactInputStyles = {
     height: 30,
     fontSize: 'body2.fontSize',
@@ -23,8 +25,11 @@ export const operatorSymbolStyles = {
 
 const FLASH_MS = 400;
 
-export const flashTransition = (borderMs = FLASH_MS) =>
-    `border-color ${borderMs}ms, background-color ${FLASH_MS}ms, box-shadow ${FLASH_MS}ms`;
+export const flashTransition = () =>
+    `border-color ${FLASH_MS}ms, background-color ${FLASH_MS}ms, box-shadow ${FLASH_MS}ms`;
+
+export const cardFlashTransition = (borderMs = FLASH_MS) =>
+    `border-color ${borderMs}ms, box-shadow ${FLASH_MS}ms`;
 
 export const flashingStyles = {
     borderColor: 'primary.main',

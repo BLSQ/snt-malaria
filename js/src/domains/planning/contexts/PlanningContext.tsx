@@ -53,9 +53,11 @@ type PlanningContextType = {
     overrideFocusRequest: number;
     focusOverride: (interventionId: number) => void;
     selectOverride: (interventionId: number) => void;
-    mapMetricTypeId: number | undefined;
-    setMapMetricTypeId: (metricTypeId: number | undefined) => void;
-    showMetricOnMap: (metricTypeId: number) => void;
+    mapLayerMetricTypeId: number | undefined;
+    setMapLayerMetricTypeId: (metricTypeId: number | undefined) => void;
+    criterionPreviewMetricTypeId: number | undefined;
+    showCriterionPreview: (metricTypeId: number) => void;
+    hideCriterionPreview: (metricTypeId: number) => void;
     overridesTabContainer: HTMLElement | null;
     setOverridesTabContainer: (element: HTMLElement | null) => void;
     // Comparison tab's slot selection, kept here (rather than local to the
@@ -96,9 +98,11 @@ const PlanningContext = createContext<PlanningContextType>({
     overrideFocusRequest: 0,
     focusOverride: () => {},
     selectOverride: () => {},
-    mapMetricTypeId: undefined,
-    setMapMetricTypeId: () => {},
-    showMetricOnMap: () => {},
+    mapLayerMetricTypeId: undefined,
+    setMapLayerMetricTypeId: () => {},
+    criterionPreviewMetricTypeId: undefined,
+    showCriterionPreview: () => {},
+    hideCriterionPreview: () => {},
     overridesTabContainer: null,
     setOverridesTabContainer: () => {},
     comparisonCurrentYear: undefined,
@@ -178,20 +182,30 @@ export const PlanningProvider = ({
     const [focusedOverrideInterventionId, setFocusedOverrideInterventionId] =
         useState<number | undefined>();
     const [overrideFocusRequest, setOverrideFocusRequest] = useState(0);
-    const [mapMetricTypeId, setMapMetricTypeId] = useState<
+    const [mapLayerMetricTypeId, setMapLayerMetricTypeId] = useState<
         number | undefined
     >();
+    const [criterionPreviewMetricTypeId, setCriterionPreviewMetricTypeId] =
+        useState<number | undefined>();
     const focusOverride = useCallback((interventionId: number) => {
         setFocusedOverrideInterventionId(interventionId);
         setOverrideFocusRequest(request => request + 1);
-        setMapMetricTypeId(undefined);
+        setCriterionPreviewMetricTypeId(undefined);
         setActiveTab('overrides');
     }, []);
 
-    const showMetricOnMap = useCallback((metricTypeId: number) => {
-        setMapMetricTypeId(metricTypeId);
+    const showCriterionPreview = useCallback((metricTypeId: number) => {
+        setCriterionPreviewMetricTypeId(metricTypeId);
         setActiveTab('map');
     }, []);
+
+    const hideCriterionPreview = useCallback(
+        (metricTypeId: number) =>
+            setCriterionPreviewMetricTypeId(current =>
+                current === metricTypeId ? undefined : current,
+            ),
+        [],
+    );
 
     const [overridesTabContainer, setOverridesTabContainer] =
         useState<HTMLElement | null>(null);
@@ -213,7 +227,8 @@ export const PlanningProvider = ({
     const stopEditingRule = useCallback(() => {
         setRuleForm(undefined);
         setFocusedOverrideInterventionId(undefined);
-        setMapMetricTypeId(undefined);
+        setMapLayerMetricTypeId(undefined);
+        setCriterionPreviewMetricTypeId(undefined);
         setActiveTab(keepListTab);
     }, []);
 
@@ -260,9 +275,11 @@ export const PlanningProvider = ({
                 overrideFocusRequest,
                 focusOverride,
                 selectOverride: setFocusedOverrideInterventionId,
-                mapMetricTypeId,
-                setMapMetricTypeId,
-                showMetricOnMap,
+                mapLayerMetricTypeId,
+                setMapLayerMetricTypeId,
+                criterionPreviewMetricTypeId,
+                showCriterionPreview,
+                hideCriterionPreview,
                 overridesTabContainer,
                 setOverridesTabContainer,
                 comparisonCurrentYear,
