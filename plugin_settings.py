@@ -20,3 +20,10 @@ CONSTANTS = {
 DEFAULT_THROTTLE_RATES = {
     "snt_public_account": os.environ.get("PUBLIC_ACCOUNT_THROTTLE_RATE", "5/hour"),
 }
+
+
+def set_up_account(account, template_account):
+    """Called by IASO for an account created from `template_account` (see `iaso.plugins.set_up_account`)."""
+    from plugins.snt_malaria.services.account_creation import set_up_snt_account
+
+    set_up_snt_account(account, template_account)

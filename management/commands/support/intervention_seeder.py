@@ -15,6 +15,12 @@ from plugins.snt_malaria.models.intervention import Intervention, InterventionAs
 
 User = get_user_model()
 
+
+def create_default_budget_settings(account) -> BudgetSettings:
+    """Budget settings in USD, to be changed per account."""
+    return BudgetSettings.objects.create(account=account, local_currency="USD", exchange_rate=1.0, inflation_rate=0.03)
+
+
 # Alias for brevity
 CostCategory = InterventionCostBreakdownLine.InterventionCostBreakdownLineCategory
 
@@ -706,12 +712,7 @@ class InterventionSeeder:
     def _create_budget_settings(self, print_progress):
         """Create budget settings for the account if they don't exist."""
         if not BudgetSettings.objects.filter(account=self.account).exists():
-            BudgetSettings.objects.create(
-                account=self.account,
-                local_currency="USD",  # Default to USD, can be changed per account
-                exchange_rate=1.0,  # 1:1 exchange rate with USD as default
-                inflation_rate=0.03,  # 3% inflation rate as default
-            )
+            create_default_budget_settings(self.account)
             if print_progress:
                 self.stdout_write("Created budget settings")
 
