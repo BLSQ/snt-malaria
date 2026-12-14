@@ -1,5 +1,3 @@
-import importlib.util
-
 from unittest.mock import patch
 
 from captcha.models import CaptchaStore
@@ -23,9 +21,11 @@ from plugins.snt_malaria.models import (
 
 # IASO develop renders bundles with Vite (iaso.frontend_bundles); IASO main still uses django-webpack-loader.
 # Patch whichever loader is installed so this test passes against both.
-if importlib.util.find_spec("iaso.frontend_bundles.loader") is not None:
+try:
+    import iaso.frontend_bundles.loader  # noqa: F401
+
     GET_BUNDLE_PATH = "iaso.frontend_bundles.loader.FrontendBundleLoader.get_bundle"
-else:
+except ImportError:
     GET_BUNDLE_PATH = "webpack_loader.loader.WebpackLoader.get_bundle"
 
 
