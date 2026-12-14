@@ -1,5 +1,42 @@
 # Changelog
 
+## [2.25.0](https://github.com/BLSQ/snt-malaria/compare/2.24.0...2.25.0) (2026-12-14)
+
+
+### Features
+
+* **Branding:** Add SNT Malaria logo to home page, drawer and favicon ([97c78cc](https://github.com/BLSQ/snt-malaria/commit/97c78ccbf023aee0680a392d308d4e65b78ff392))
+* **Compare:** group intervention dropdown by category with scenario dots ([d10e0fa](https://github.com/BLSQ/snt-malaria/commit/d10e0fa2ca912de39bd2de220ddf40bf75e551ae))
+* **Compare:** keep year range handles at least one year apart ([#471](https://github.com/BLSQ/snt-malaria/issues/471)) ([c7b3268](https://github.com/BLSQ/snt-malaria/commit/c7b326825b4877fec7f64f400a82a8b7f6c15df5))
+* **Comparison:** add cases/incidence toggle ([97ac911](https://github.com/BLSQ/snt-malaria/commit/97ac91100d67e708f3d804f9cecafa0d6e4f2fbd))
+* **Comparison:** remove shared scale option ([1f34c27](https://github.com/BLSQ/snt-malaria/commit/1f34c27e0350631f08e8020cfb0adbbb8f1b5acb))
+* **Comparison:** remove target labels from metric cards ([663929c](https://github.com/BLSQ/snt-malaria/commit/663929ca4738ea1af5aa76244e892f09a15537f8))
+* **Contributors:** update the Swiss TPH logo ([f75d85d](https://github.com/BLSQ/snt-malaria/commit/f75d85d5629edea9e7689bc386b3475d1c3656d6))
+* enabe and fix ruff SIM rules ([#464](https://github.com/BLSQ/snt-malaria/issues/464)) ([fbc2b44](https://github.com/BLSQ/snt-malaria/commit/fbc2b44d3b31abf219619a7eac77617c79f9502f))
+* enable and fix DJ rules ([#463](https://github.com/BLSQ/snt-malaria/issues/463)) ([b5a7022](https://github.com/BLSQ/snt-malaria/commit/b5a7022fa480e0fcd0e65520a531354be9d0f397))
+* fix all eslint rules ([#454](https://github.com/BLSQ/snt-malaria/issues/454)) ([1818122](https://github.com/BLSQ/snt-malaria/commit/1818122d6f3fc085e503e6ffc34e184b9345f6d2))
+* fix all eslint rules ([#460](https://github.com/BLSQ/snt-malaria/issues/460)) ([469efb8](https://github.com/BLSQ/snt-malaria/commit/469efb829810d10a3e706cd20237b63423e92f65))
+* fix all eslint rules ([#462](https://github.com/BLSQ/snt-malaria/issues/462)) ([6e515f9](https://github.com/BLSQ/snt-malaria/commit/6e515f968c8da26afe67c585caa7e36940097bbe))
+* **Impact:** Add Swiss TPH impact emulator ([2f5b785](https://github.com/BLSQ/snt-malaria/commit/2f5b78522070af03492cd14e92e522073d8973ed))
+* **Impact:** Refresh impact cache on org unit mapping change ([#449](https://github.com/BLSQ/snt-malaria/issues/449)) ([821af3d](https://github.com/BLSQ/snt-malaria/commit/821af3df62e4bf5d76e7e7c2350d8ef39deff96d))
+* **Impact:** use cmr-emulator 1.2.0 prev_incid_cases bundle ([0c550fc](https://github.com/BLSQ/snt-malaria/commit/0c550fc608337535a7be8ee3d574f5c1689f234e))
+* **Imports:** Group imported scenario rules by intervention footprint ([ba56904](https://github.com/BLSQ/snt-malaria/commit/ba569045558a08ab74686e6129ee27a5ad5eb4a6))
+* **Maps:** click actions on the map hover card ([2ca5f1a](https://github.com/BLSQ/snt-malaria/commit/2ca5f1ade269d061fe03095c3943e99ba749e9d5))
+* **Maps:** shared hover card for all maps ([bb9ed77](https://github.com/BLSQ/snt-malaria/commit/bb9ed775434440b8e7391119e920d3b4d1253409))
+* **Maps:** shared hover card for map tooltips ([bb9ed77](https://github.com/BLSQ/snt-malaria/commit/bb9ed775434440b8e7391119e920d3b4d1253409))
+* **Planning:** New criterion selection highlight ([7383e98](https://github.com/BLSQ/snt-malaria/commit/7383e98a2cf6ad2e48e9325e53058f5c0605ceb1))
+* **Planning:** select criterion card while interacting with it ([9b3a998](https://github.com/BLSQ/snt-malaria/commit/9b3a9985ef3abf63d429c38da91d67f1f6d500a2))
+
+
+### Bug Fixes
+
+* **Comparison:** limit costs to the selected years ([4898f3d](https://github.com/BLSQ/snt-malaria/commit/4898f3d96062e3536b902d458604f5b1aedfabf1))
+* **Impact:** weight aggregated prevalence by population ([33a7438](https://github.com/BLSQ/snt-malaria/commit/33a7438ad83757457d4b762aed26f9a7c43b5958))
+* import useTheme as a value instead of a type ([e6f1985](https://github.com/BLSQ/snt-malaria/commit/e6f1985b470f31f082a4e1489d6f812366dca16c))
+* **OHDataLayer:** Don't update data layer metadata on data refresh ([#459](https://github.com/BLSQ/snt-malaria/issues/459)) ([5b05721](https://github.com/BLSQ/snt-malaria/commit/5b05721dcae69f11f6343ba7b80d95917d42f1d5))
+* **Planning:** match ordinal criteria against values stored as numbers ([99ef797](https://github.com/BLSQ/snt-malaria/commit/99ef797df08b01d0fb36232487f616fc57c38c13))
+* **Vite:** remove STATIC_URL prefix from asset paths and update test mock ([#466](https://github.com/BLSQ/snt-malaria/issues/466)) ([f8d9c56](https://github.com/BLSQ/snt-malaria/commit/f8d9c565d36fa3eab6b181dfcecfe42a922e04e4))
+
 ## [2.24.0](https://github.com/BLSQ/snt-malaria/compare/2.23.0...2.24.0) (2026-11-13)
 
 
