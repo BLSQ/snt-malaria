@@ -89,23 +89,22 @@ export type InterventionRef = {
     name: string;
 };
 
-export type UnmatchedInterventionMix = {
-    interventions: InterventionRef[];
-    org_units: OrgUnitRef[];
-};
-
-export type InterventionWithoutImpactRef = {
-    intervention: InterventionRef;
-    org_units: OrgUnitRef[];
-};
+export type ImpactIssue =
+    | { kind: 'org_units_not_found'; org_units: OrgUnitRef[] }
+    | {
+          kind:
+              | 'unmatched_intervention_mix'
+              | 'intervention_without_impact_ref';
+          interventions: InterventionRef[];
+          org_units: OrgUnitRef[];
+      }
+    | ({ kind: 'years_not_covered' } & ImpactYearRange);
 
 export type ScenarioImpactMetrics = ImpactMetrics & {
     scenario_id: number;
     by_year: YearImpactMetrics[];
     org_units: OrgUnitImpactMetrics[];
-    org_units_not_found: OrgUnitRef[];
-    unmatched_intervention_mixes: UnmatchedInterventionMix[];
-    interventions_without_impact_ref: InterventionWithoutImpactRef[];
+    issues: ImpactIssue[];
 };
 
 export type YearMode = 'range' | 'single';

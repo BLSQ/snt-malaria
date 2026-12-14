@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ScenarioDisplay, ScenarioImpactMetrics } from '../types';
+import { ImpactIssue, ScenarioDisplay, ScenarioImpactMetrics } from '../types';
 import { useMatchWarnings } from './useMatchWarnings';
 
 const baseline: ScenarioDisplay = {
@@ -19,15 +19,8 @@ const orgUnit = (id: number, name: string) => ({
     org_unit_name: name,
 });
 
-const makeImpact = (
-    overrides: Partial<ScenarioImpactMetrics> = {},
-): ScenarioImpactMetrics =>
-    ({
-        org_units_not_found: [],
-        unmatched_intervention_mixes: [],
-        interventions_without_impact_ref: [],
-        ...overrides,
-    }) as ScenarioImpactMetrics;
+const makeImpact = (issues: ImpactIssue[] = []): ScenarioImpactMetrics =>
+    ({ issues }) as ScenarioImpactMetrics;
 
 const renderMatchWarnings = (
     impacts: [number, ScenarioImpactMetrics | undefined][],
@@ -58,14 +51,22 @@ describe('useMatchWarnings', () => {
         const warnings = renderMatchWarnings([
             [
                 1,
-                makeImpact({
-                    org_units_not_found: [
-                        orgUnit(20, 'Ndom'),
-                        orgUnit(10, "Sa'a"),
-                    ],
-                }),
+                makeImpact([
+                    {
+                        kind: 'org_units_not_found',
+                        org_units: [orgUnit(20, 'Ndom'), orgUnit(10, "Sa'a")],
+                    },
+                ]),
             ],
-            [2, makeImpact({ org_units_not_found: [orgUnit(10, "Sa'a")] })],
+            [
+                2,
+                makeImpact([
+                    {
+                        kind: 'org_units_not_found',
+                        org_units: [orgUnit(10, "Sa'a")],
+                    },
+                ]),
+            ],
         ]);
 
         expect(warnings.orgUnitsNotFound).toEqual([
@@ -78,7 +79,15 @@ describe('useMatchWarnings', () => {
         const warnings = renderMatchWarnings(
             [
                 [1, makeImpact()],
-                [2, makeImpact({ org_units_not_found: [orgUnit(10, 'Wum')] })],
+                [
+                    2,
+                    makeImpact([
+                        {
+                            kind: 'org_units_not_found',
+                            org_units: [orgUnit(10, 'Wum')],
+                        },
+                    ]),
+                ],
             ],
             [baseline],
         );
@@ -93,32 +102,28 @@ describe('useMatchWarnings', () => {
         const warnings = renderMatchWarnings([
             [
                 1,
-                makeImpact({
-                    unmatched_intervention_mixes: [
-                        {
-                            interventions: [r21],
-                            org_units: [orgUnit(1, 'Bafia')],
-                        },
-                        {
-                            interventions: [smc, irs],
-                            org_units: [orgUnit(2, 'Guider')],
-                        },
-                    ],
-                }),
+                makeImpact([
+                    {
+                        kind: 'unmatched_intervention_mix',
+                        interventions: [r21],
+                        org_units: [orgUnit(1, 'Bafia')],
+                    },
+                    {
+                        kind: 'unmatched_intervention_mix',
+                        interventions: [smc, irs],
+                        org_units: [orgUnit(2, 'Guider')],
+                    },
+                ]),
             ],
             [
                 2,
-                makeImpact({
-                    unmatched_intervention_mixes: [
-                        {
-                            interventions: [irs, smc],
-                            org_units: [
-                                orgUnit(2, 'Guider'),
-                                orgUnit(3, 'Garoua'),
-                            ],
-                        },
-                    ],
-                }),
+                makeImpact([
+                    {
+                        kind: 'unmatched_intervention_mix',
+                        interventions: [irs, smc],
+                        org_units: [orgUnit(2, 'Guider'), orgUnit(3, 'Garoua')],
+                    },
+                ]),
             ],
         ]);
 
@@ -144,20 +149,28 @@ describe('useMatchWarnings', () => {
         const warnings = renderMatchWarnings([
             [
                 1,
-                makeImpact({
-                    interventions_without_impact_ref: [
-                        { intervention: pmc, org_units: [orgUnit(1, 'Buea')] },
-                    ],
-                }),
+                makeImpact([
+                    {
+                        kind: 'intervention_without_impact_ref',
+                        interventions: [pmc],
+                        org_units: [orgUnit(1, 'Buea')],
+                    },
+                ]),
             ],
             [
                 2,
-                makeImpact({
-                    interventions_without_impact_ref: [
-                        { intervention: pmc, org_units: [orgUnit(2, 'Abo')] },
-                        { intervention: iptp, org_units: [orgUnit(1, 'Buea')] },
-                    ],
-                }),
+                makeImpact([
+                    {
+                        kind: 'intervention_without_impact_ref',
+                        interventions: [pmc],
+                        org_units: [orgUnit(2, 'Abo')],
+                    },
+                    {
+                        kind: 'intervention_without_impact_ref',
+                        interventions: [iptp],
+                        org_units: [orgUnit(1, 'Buea')],
+                    },
+                ]),
             ],
         ]);
 

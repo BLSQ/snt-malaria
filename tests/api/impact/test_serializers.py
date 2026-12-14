@@ -3,11 +3,11 @@ from unittest.mock import Mock
 from plugins.snt_malaria.api.impact.serializers import ImpactQuerySerializer, ScenarioImpactSerializer
 from plugins.snt_malaria.providers.impact.base import ImpactMetricWithConfidenceInterval, OrgUnitRef
 from plugins.snt_malaria.services.impact import (
+    ImpactIssue,
+    ImpactIssueKind,
     InterventionRef,
-    InterventionWithoutImpactRef,
     OrgUnitImpactMetrics,
     ScenarioImpactMetrics,
-    UnmatchedInterventionMix,
     YearImpactMetrics,
 )
 from plugins.snt_malaria.tests.common_base import SNTMalariaTestCase
@@ -224,47 +224,45 @@ class ScenarioImpactSerializerTestCase(SNTMalariaTestCase):
         self.assertEqual(data["by_year"], [])
         self.assertEqual(data["org_units"], [])
 
-    def test_interventions_without_impact_ref_serialize_with_intervention_and_org_units(self):
+    def test_issues_serialize_only_the_fields_of_their_kind(self):
+        district = OrgUnitRef(id=3, name="District 3")
         metrics = ScenarioImpactMetrics(
             scenario_id=1,
-            interventions_without_impact_ref=[
-                InterventionWithoutImpactRef(
-                    intervention=InterventionRef(id=7, name="PMC"),
-                    org_units=[OrgUnitRef(id=3, name="District 3")],
-                ),
-            ],
-        )
-        data = ScenarioImpactSerializer(metrics).data
-
-        self.assertEqual(
-            data["interventions_without_impact_ref"],
-            [
-                {
-                    "intervention": {"id": 7, "name": "PMC"},
-                    "org_units": [{"org_unit_id": 3, "org_unit_name": "District 3"}],
-                }
-            ],
-        )
-
-    def test_unmatched_intervention_mixes_serialize_with_interventions_and_org_units(self):
-        metrics = ScenarioImpactMetrics(
-            scenario_id=1,
-            unmatched_intervention_mixes=[
-                UnmatchedInterventionMix(
+            issues=[
+                ImpactIssue(kind=ImpactIssueKind.ORG_UNITS_NOT_FOUND, org_units=[district]),
+                ImpactIssue(
+                    kind=ImpactIssueKind.UNMATCHED_INTERVENTION_MIX,
                     interventions=[InterventionRef(id=1, name="IRS"), InterventionRef(id=2, name="SMC")],
-                    org_units=[OrgUnitRef(id=3, name="District 3")],
+                    org_units=[district],
                 ),
+                ImpactIssue(
+                    kind=ImpactIssueKind.INTERVENTION_WITHOUT_IMPACT_REF,
+                    interventions=[InterventionRef(id=7, name="PMC")],
+                    org_units=[district],
+                ),
+                ImpactIssue(kind=ImpactIssueKind.YEARS_NOT_COVERED, min_year=2025, max_year=2030),
+                ImpactIssue(kind=ImpactIssueKind.YEARS_NOT_COVERED),
             ],
         )
         data = ScenarioImpactSerializer(metrics).data
 
+        district_data = {"org_unit_id": 3, "org_unit_name": "District 3"}
         self.assertEqual(
-            data["unmatched_intervention_mixes"],
+            data["issues"],
             [
+                {"kind": "org_units_not_found", "org_units": [district_data]},
                 {
+                    "kind": "unmatched_intervention_mix",
                     "interventions": [{"id": 1, "name": "IRS"}, {"id": 2, "name": "SMC"}],
-                    "org_units": [{"org_unit_id": 3, "org_unit_name": "District 3"}],
-                }
+                    "org_units": [district_data],
+                },
+                {
+                    "kind": "intervention_without_impact_ref",
+                    "interventions": [{"id": 7, "name": "PMC"}],
+                    "org_units": [district_data],
+                },
+                {"kind": "years_not_covered", "min_year": 2025, "max_year": 2030},
+                {"kind": "years_not_covered", "min_year": None, "max_year": None},
             ],
         )
 
