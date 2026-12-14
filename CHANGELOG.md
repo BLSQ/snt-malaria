@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.25.1](https://github.com/BLSQ/snt-malaria/compare/2.25.0...2.25.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tests:** mock whichever frontend bundle loader IASO provides ([4ffc8f6](https://github.com/BLSQ/snt-malaria/commit/4ffc8f68911396bc8a62f5b75c67087d168e7eb5))
+* **tests:** mock whichever frontend bundle loader IASO provides ([106efd5](https://github.com/BLSQ/snt-malaria/commit/106efd5b3d7aa91dc4ddff2fac4748f72e000ce8))
+
 ## [2.25.0](https://github.com/BLSQ/snt-malaria/compare/2.24.0...2.25.0) (2026-12-14)
 
 
