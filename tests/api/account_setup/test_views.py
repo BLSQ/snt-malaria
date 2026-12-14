@@ -1,3 +1,4 @@
+import importlib.util
 from unittest.mock import patch
 
 from captcha.models import CaptchaStore
@@ -17,6 +18,14 @@ from plugins.snt_malaria.models import (
     InterventionCategory,
     InterventionCostBreakdownLine,
 )
+
+
+# IASO develop renders bundles with Vite (iaso.frontend_bundles); IASO main still uses django-webpack-loader.
+# Patch whichever loader is installed so this test passes against both.
+if importlib.util.find_spec("iaso.frontend_bundles.loader") is not None:
+    GET_BUNDLE_PATH = "iaso.frontend_bundles.loader.FrontendBundleLoader.get_bundle"
+else:
+    GET_BUNDLE_PATH = "webpack_loader.loader.WebpackLoader.get_bundle"
 
 
 class SNTAccountSetupAPITestCase(TaskAPITestCase):
@@ -125,7 +134,7 @@ class SNTAccountSetupAPITestCase(TaskAPITestCase):
         self.assertEqual(response.status_code, 404)
 
     @override_settings(ENABLE_PUBLIC_ACCOUNT_SETUP=True)
-    @patch("iaso.frontend_bundles.loader.FrontendBundleLoader.get_bundle")
+    @patch(GET_BUNDLE_PATH)
     def test_public_account_setup_spa_served_when_enabled(self, mock_get_bundle):
         mock_get_bundle.return_value = []
         response = self.client.get("/snt_malaria/public/setupAccount/")
