@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.25.2](https://github.com/BLSQ/snt-malaria/compare/2.25.1...2.25.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **tests:** detect frontend bundle loader with a try/except import ([1aa85ae](https://github.com/BLSQ/snt-malaria/commit/1aa85ae74901a3a903ef91217849590fd6851c48))
+
 ## [2.25.1](https://github.com/BLSQ/snt-malaria/compare/2.25.0...2.25.1) (2026-12-14)
 
 
