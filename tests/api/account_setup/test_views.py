@@ -1,4 +1,5 @@
 import importlib.util
+
 from unittest.mock import patch
 
 from captcha.models import CaptchaStore
