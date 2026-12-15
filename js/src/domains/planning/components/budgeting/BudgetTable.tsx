@@ -25,7 +25,6 @@ import {
 import {
     AffectedImpactIssue,
     getAffectedImpactIssues,
-    getImpactIssueYears,
 } from '../../libs/impact-issues';
 import {
     BudgetIntervention,
@@ -49,7 +48,7 @@ const styles = {
 export const BudgetTable: FC = ({}) => {
     const [budgetRows, setBudgetRows] = useState<BudgetRowData[]>([]);
     const { formatMessage } = useSafeIntl();
-    const { interventionPlans, budgets, budgetImpactIssues } =
+    const { interventionPlans, budgets, impactIssueYears } =
         usePlanningContext();
     const { data: costLines } = useGetCostBreakdownLines();
     const { data: budgetSettings } = useGetBudgetSettings();
@@ -60,12 +59,10 @@ export const BudgetTable: FC = ({}) => {
         totalCost: number;
         yearlyTotal: Record<number, number>;
         interventionTotals: { label: string; totalCost: number }[];
-        affectedImpactIssues: AffectedImpactIssue[];
     }>({
         totalCost: 0,
         yearlyTotal: {},
         interventionTotals: [],
-        affectedImpactIssues: [],
     });
 
     const { costBreakdownLineRecord, defaultCostRowDataByIntervention } =
@@ -124,11 +121,6 @@ export const BudgetTable: FC = ({}) => {
                 return range;
             }, [] as number[]),
         [budgets],
-    );
-
-    const impactIssueYears = useMemo(
-        () => getImpactIssueYears(budgetImpactIssues, yearRange),
-        [budgetImpactIssues, yearRange],
     );
 
     const interventionCosts = useMemo(
@@ -230,9 +222,7 @@ export const BudgetTable: FC = ({}) => {
             totalCost: 0,
             yearlyTotal: {} as Record<number, number>,
             interventionTotals: [] as { label: string; totalCost: number }[],
-            affectedImpactIssues: [] as AffectedImpactIssue[],
         };
-        const costItemNamesWithIntervention = new Map<number, string>();
         interventionPlans.forEach(plan => {
             const yearlyInterventions =
                 interventionCosts[plan.intervention.id] || [];
@@ -268,19 +258,25 @@ export const BudgetTable: FC = ({}) => {
                 });
             });
 
-            row.costBreakdowns.forEach(line => {
+            const costItemEntries = row.costBreakdowns.map(
+                line =>
+                    [
+                        line.id,
+                        {
+                            name: line.label,
+                            interventionId: plan.intervention.id,
+                        },
+                    ] as const,
+            );
+            row.costBreakdowns.forEach((line, index) => {
                 line.affectedImpactIssues = getAffectedImpactIssues(
                     impactIssueYears,
-                    new Map([[line.id, line.label]]),
-                );
-                costItemNamesWithIntervention.set(
-                    line.id,
-                    `${line.label} (${row.interventionLabel})`,
+                    new Map([costItemEntries[index]]),
                 );
             });
             row.affectedImpactIssues = getAffectedImpactIssues(
                 impactIssueYears,
-                new Map(row.costBreakdowns.map(line => [line.id, line.label])),
+                new Map(costItemEntries),
             );
 
             costs.interventionTotals.push({
@@ -290,10 +286,6 @@ export const BudgetTable: FC = ({}) => {
 
             rows.push(row);
         });
-        costs.affectedImpactIssues = getAffectedImpactIssues(
-            impactIssueYears,
-            costItemNamesWithIntervention,
-        );
 
         setBudgetRows(rows);
         setTotalCosts(costs);

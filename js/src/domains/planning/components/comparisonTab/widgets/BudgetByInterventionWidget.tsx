@@ -7,6 +7,7 @@ import { WidgetCard } from '../../../../../components/WidgetCard';
 import { MESSAGES } from '../../../../messages';
 import { usePlanningContext } from '../../../contexts/PlanningContext';
 import { useScenarioComparisonContext } from '../../../contexts/ScenarioComparisonContext';
+import { useComparisonBudgetIssuesWarning } from '../../../hooks/useBudgetIssuesWarning';
 import { buildCategoryIdByInterventionId } from '../../../hooks/useInterventionCategoryColors';
 import {
     getSharedInterventionOrderByCategory,
@@ -28,6 +29,7 @@ const styles = {
 
 export const BudgetByInterventionWidget: FC = () => {
     const { formatMessage } = useSafeIntl();
+    const budgetIssuesWarning = useComparisonBudgetIssuesWarning();
     const { slots, budgetsBySlotKey, isBudgetLoading, currency, orgUnitIds } =
         useScenarioComparisonContext();
     const { interventionCategories } = usePlanningContext();
@@ -92,6 +94,7 @@ export const BudgetByInterventionWidget: FC = () => {
     return (
         <WidgetCard
             title={title}
+            warning={budgetIssuesWarning}
             icon={VaccinesOutlined}
             isLoading={isBudgetLoading}
             bodySx={styles.chartBody}

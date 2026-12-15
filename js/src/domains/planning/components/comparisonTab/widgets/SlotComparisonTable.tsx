@@ -8,7 +8,10 @@ import TableRow from '@mui/material/TableRow/TableRow';
 import Typography from '@mui/material/Typography/Typography';
 import { useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
-import { WidgetCard } from '../../../../../components/WidgetCard';
+import {
+    WidgetCard,
+    WidgetCardWarning,
+} from '../../../../../components/WidgetCard';
 import { MESSAGES } from '../../../../messages';
 import { ComparisonSlot } from '../types';
 
@@ -46,6 +49,7 @@ export type SlotComparisonRow = {
 
 type Props = {
     title: string;
+    warning?: WidgetCardWarning;
     icon: ElementType;
     isLoading: boolean;
     slots: ComparisonSlot[];
@@ -60,6 +64,7 @@ type Props = {
 // each slot, grouped under a colour-coded slot header.
 export const SlotComparisonTable: FC<Props> = ({
     title,
+    warning,
     icon,
     isLoading,
     slots,
@@ -73,6 +78,7 @@ export const SlotComparisonTable: FC<Props> = ({
     return (
         <WidgetCard
             title={title}
+            warning={warning}
             icon={icon}
             isLoading={isLoading}
             bodySx={styles.body}

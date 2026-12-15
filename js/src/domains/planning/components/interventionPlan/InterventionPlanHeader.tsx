@@ -76,12 +76,15 @@ export const InterventionPlanHeader: FC<Props> = ({
         isEditing,
         activeTab,
         setActiveTab,
+        affectedBudgetIssues,
     } = usePlanningContext();
     const csvUrl = `${exportScenarioAPIPath}?id=${scenarioId}`;
 
     const { formatMessage } = useSafeIntl();
 
     const navigate = useNavigate();
+
+    const hasBudgetIssues = affectedBudgetIssues.length > 0;
 
     const handleTabChange = useCallback(
         (_: unknown, value: PlanningTab | null) => value && setActiveTab(value),
@@ -136,6 +139,7 @@ export const InterventionPlanHeader: FC<Props> = ({
                             <ToggleButtonLabel
                                 icon={PaymentsOutlinedIcon}
                                 label={formatMessage(MESSAGES.budgetView)}
+                                hasWarning={hasBudgetIssues}
                             />
                         </ToggleButton>
                     )}
@@ -144,6 +148,7 @@ export const InterventionPlanHeader: FC<Props> = ({
                             <ToggleButtonLabel
                                 icon={BarChartOutlinedIcon}
                                 label={formatMessage(MESSAGES.summaryView)}
+                                hasWarning={hasBudgetIssues}
                             />
                         </ToggleButton>
                     )}
@@ -152,6 +157,7 @@ export const InterventionPlanHeader: FC<Props> = ({
                             <ToggleButtonLabel
                                 icon={CompareOutlinedIcon}
                                 label={formatMessage(MESSAGES.comparisonView)}
+                                hasWarning={hasBudgetIssues}
                             />
                         </ToggleButton>
                     )}

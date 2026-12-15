@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useGetScenarioBudget } from '../../hooks/useGetScenarioBudget';
 import { mergeBudgets } from '../../libs/budget-aggregation';
-import { Budget } from '../../types/budget';
+import { Budget, BudgetImpactIssue } from '../../types/budget';
 import { YearlyCost } from '../../types/comparisonAggregation';
 import { ComparisonSlot } from './types';
 import { isAllYears, MAX_SLOTS } from './useComparisonSlots';
@@ -78,10 +78,33 @@ export const useScenarioComparisonData = (slots: ComparisonSlot[]) => {
         return map;
     }, [slots, results0, results1, results2]);
 
+    const impactIssues0 = budgetQuery0?.data?.impact_issues;
+    const impactIssues1 = budgetQuery1?.data?.impact_issues;
+    const impactIssues2 = budgetQuery2?.data?.impact_issues;
+
+    const impactIssuesBySlotKey = useMemo(() => {
+        const impactIssuesByIndex = [
+            impactIssues0,
+            impactIssues1,
+            impactIssues2,
+        ];
+        return new Map<string, BudgetImpactIssue[]>(
+            slots.map((slot, index) => [
+                slot.key,
+                impactIssuesByIndex[index] ?? [],
+            ]),
+        );
+    }, [slots, impactIssues0, impactIssues1, impactIssues2]);
+
     const isBudgetLoading =
         budgetQuery0?.isFetching ||
         budgetQuery1?.isFetching ||
         budgetQuery2?.isFetching;
 
-    return { budgetsBySlotKey, totalCostsBySlotKey, isBudgetLoading };
+    return {
+        budgetsBySlotKey,
+        totalCostsBySlotKey,
+        impactIssuesBySlotKey,
+        isBudgetLoading,
+    };
 };

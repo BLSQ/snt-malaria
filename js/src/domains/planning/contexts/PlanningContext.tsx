@@ -17,6 +17,13 @@ import { InterventionCategory } from '../../interventions/types';
 import { sortByStringProp } from '../../planning/libs/list-utils';
 import { Scenario } from '../../scenarios/types';
 import type { ExtraSlotState } from '../components/comparisonTab/useComparisonSlots';
+import { useImpactIssueCostItems } from '../hooks/useImpactIssueCostItems';
+import {
+    AffectedImpactIssue,
+    getAffectedImpactIssues,
+    getImpactIssueYears,
+    ImpactIssueYears,
+} from '../libs/impact-issues';
 import { getScenarioYears } from '../libs/override-utils';
 import { Budget, BudgetImpactIssue } from '../types/budget';
 import {
@@ -42,7 +49,9 @@ type PlanningContextType = {
     interventionAssignments: InterventionAssignmentResponse[];
     interventionPlans: InterventionPlan[];
     budgets: Budget[];
-    budgetImpactIssues: BudgetImpactIssue[];
+    impactIssueYears: ImpactIssueYears[];
+    /** Every issue of the budget, naming the cost items it affects with their intervention. */
+    affectedBudgetIssues: AffectedImpactIssue[];
     currency: string;
     startEditingRule: (rule?: ScenarioRule) => void;
     startDuplicatingRule: (rule: ScenarioRule) => void;
@@ -89,7 +98,8 @@ const PlanningContext = createContext<PlanningContextType>({
     interventionAssignments: [],
     interventionPlans: [],
     budgets: [],
-    budgetImpactIssues: [],
+    impactIssueYears: [],
+    affectedBudgetIssues: [],
     currency: '',
     startEditingRule: () => {},
     startDuplicatingRule: () => {},
@@ -148,6 +158,22 @@ export const PlanningProvider = ({
         : canEditScenario;
 
     const scenarioYears = useMemo(() => getScenarioYears(scenario), [scenario]);
+
+    const impactIssueYears = useMemo(
+        () =>
+            getImpactIssueYears(
+                budgetImpactIssues,
+                budgets.map(budget => budget.year),
+            ),
+        [budgetImpactIssues, budgets],
+    );
+    const impactIssueCostItems = useImpactIssueCostItems(
+        interventionCategories,
+    );
+    const affectedBudgetIssues = useMemo(
+        () => getAffectedImpactIssues(impactIssueYears, impactIssueCostItems),
+        [impactIssueYears, impactIssueCostItems],
+    );
     const { data: budgetSettings } = useGetBudgetSettings();
     const currency = budgetSettings?.local_currency ?? '';
 
@@ -269,7 +295,8 @@ export const PlanningProvider = ({
                 editingRule,
                 isDuplicatingRule,
                 budgets,
-                budgetImpactIssues,
+                impactIssueYears,
+                affectedBudgetIssues,
                 currency,
                 startEditingRule,
                 startDuplicatingRule,

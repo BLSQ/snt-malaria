@@ -7,7 +7,7 @@ import type { Theme } from '@mui/material/styles';
 import { alpha } from '@mui/material/styles';
 import useTheme from '@mui/material/styles/useTheme';
 import Typography from '@mui/material/Typography/Typography';
-import { useSafeIntl } from 'bluesquare-components';
+import { IntlMessage, useSafeIntl } from 'bluesquare-components';
 import { createPortal } from 'react-dom';
 import { Link as RouterLink } from 'react-router-dom';
 import { userHasPermission } from 'Iaso/domains/users/utils';
@@ -18,6 +18,7 @@ import { WarningGroup } from '../../../components/WarningGroup';
 import { SETTINGS_READ } from '../../../constants/permissions';
 import { baseUrls } from '../../../constants/urls';
 import { MESSAGES } from '../../messages';
+import { BudgetImpactIssue } from '../../planning/types/budget';
 import { useStickyBottomTitle } from '../hooks/useStickyBottomTitle';
 import {
     MatchWarningGroup,
@@ -99,6 +100,7 @@ type Props = {
     orgUnitsNotFound?: MatchWarningOrgUnit[];
     unmatchedInterventionMixes?: MatchWarningGroup[];
     interventionsWithoutImpactRef?: MatchWarningGroup[];
+    budgetIssueKinds?: Set<BudgetImpactIssue['kind']>;
 };
 
 export const ImpactWarnings: FC<Props> = ({
@@ -108,8 +110,17 @@ export const ImpactWarnings: FC<Props> = ({
     orgUnitsNotFound = [],
     unmatchedInterventionMixes = [],
     interventionsWithoutImpactRef = [],
+    budgetIssueKinds = new Set(),
 }) => {
     const { formatMessage } = useSafeIntl();
+    const withBudgetNote = (
+        description: string,
+        kind: BudgetImpactIssue['kind'],
+        budgetNote: IntlMessage,
+    ) =>
+        budgetIssueKinds.has(kind)
+            ? `${description} ${formatMessage(budgetNote)}`
+            : description;
     const currentUser = useCurrentUser();
     const canOpenInterventions = userHasPermission(SETTINGS_READ, currentUser);
 
@@ -195,7 +206,11 @@ export const ImpactWarnings: FC<Props> = ({
                         title={formatMessage(MESSAGES.orgUnitsNotFoundTitle, {
                             count: orgUnitsNotFound.length,
                         })}
-                        description={formatMessage(MESSAGES.orgUnitsNotFound)}
+                        description={withBudgetNote(
+                            formatMessage(MESSAGES.orgUnitsNotFound),
+                            'org_units_not_found',
+                            MESSAGES.budgetNotBudgetedInDistricts,
+                        )}
                     >
                         {orgUnitsNotFound.map(orgUnit => (
                             <WarningGroup
@@ -213,9 +228,12 @@ export const ImpactWarnings: FC<Props> = ({
                             MESSAGES.unmatchedInterventionMixesTitle,
                             { count: unmatchedInterventionMixes.length },
                         )}
-                        description={formatMessage(
-                            MESSAGES.unmatchedInterventionMixes,
-                            { count: unmatchedDistrictCount },
+                        description={withBudgetNote(
+                            formatMessage(MESSAGES.unmatchedInterventionMixes, {
+                                count: unmatchedDistrictCount,
+                            }),
+                            'unmatched_intervention_mix',
+                            MESSAGES.budgetNotBudgetedInDistricts,
                         )}
                     >
                         {unmatchedInterventionMixes.map(mix => (
@@ -233,8 +251,12 @@ export const ImpactWarnings: FC<Props> = ({
                             MESSAGES.interventionsWithoutImpactRefTitle,
                             { count: interventionsWithoutImpactRef.length },
                         )}
-                        description={formatMessage(
-                            MESSAGES.interventionsWithoutImpactRef,
+                        description={withBudgetNote(
+                            formatMessage(
+                                MESSAGES.interventionsWithoutImpactRef,
+                            ),
+                            'intervention_without_impact_ref',
+                            MESSAGES.budgetMayBeOffInDistricts,
                         )}
                         action={
                             canOpenInterventions && (

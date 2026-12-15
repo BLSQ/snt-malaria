@@ -4,6 +4,7 @@ import { useSafeIntl } from 'bluesquare-components';
 import { useGetCostUnitTypes } from '../../../../costManagement/costUnits/hooks/useGetCostUnitTypes';
 import { MESSAGES } from '../../../../messages';
 import { useScenarioComparisonContext } from '../../../contexts/ScenarioComparisonContext';
+import { useComparisonBudgetIssuesWarning } from '../../../hooks/useBudgetIssuesWarning';
 import {
     getSlotCommoditiesByIntervention,
     mergeCommodityRowsBySlot,
@@ -13,6 +14,7 @@ import { SlotComparisonRow, SlotComparisonTable } from './SlotComparisonTable';
 
 export const CommoditiesWidget: FC = () => {
     const { formatMessage } = useSafeIntl();
+    const budgetIssuesWarning = useComparisonBudgetIssuesWarning();
     const { slots, budgetsBySlotKey, isBudgetLoading, currency } =
         useScenarioComparisonContext();
     const { data: costUnitTypes } = useGetCostUnitTypes();
@@ -64,6 +66,7 @@ export const CommoditiesWidget: FC = () => {
     return (
         <SlotComparisonTable
             title={formatMessage(MESSAGES.comparisonCommoditiesTitle)}
+            warning={budgetIssuesWarning}
             icon={Inventory2Outlined}
             isLoading={isBudgetLoading}
             slots={slots}

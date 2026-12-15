@@ -27,11 +27,16 @@ const styles = {
         color: 'text.primary',
         fontWeight: 'regular',
     },
+    warningChip: {
+        backgroundColor: overrideColors.warningBackground,
+        color: overrideColors.warningText,
+    },
 } satisfies SxStyles;
 
 const variantStyles = {
     highlight: styles.highlightChip,
     outlined: styles.outlinedChip,
+    warning: styles.warningChip,
 };
 
 type Props = {

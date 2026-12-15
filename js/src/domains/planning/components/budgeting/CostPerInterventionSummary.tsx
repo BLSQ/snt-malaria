@@ -5,6 +5,7 @@ import { WidgetCard } from '../../../../components/WidgetCard';
 import { useGetInterventionCostBreakdownLineCategories } from '../../../interventions/hooks/useGetInterventionCostBreakdownLineCategories';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
+import { useBudgetIssuesWarning } from '../../hooks/useBudgetIssuesWarning';
 import { useInterventionCategoryColors } from '../../hooks/useInterventionCategoryColors';
 import {
     aggregateInterventionCosts,
@@ -14,6 +15,7 @@ import { InterventionCostBarChart } from '../widgets/InterventionCostBarChart';
 
 export const CostPerInterventionSummary: FC = () => {
     const { formatMessage } = useSafeIntl();
+    const budgetIssuesWarning = useBudgetIssuesWarning();
     const { budgets, orgUnits, currency } = usePlanningContext();
     const { data: costCategories = [], isLoading } =
         useGetInterventionCostBreakdownLineCategories();
@@ -37,6 +39,7 @@ export const CostPerInterventionSummary: FC = () => {
     return (
         <WidgetCard
             title={formatMessage(MESSAGES.costPerInterventionTitle)}
+            warning={budgetIssuesWarning}
             icon={VaccinesOutlined}
             isLoading={isLoading}
             bodySx={{ display: 'flex', flexDirection: 'column' }}
