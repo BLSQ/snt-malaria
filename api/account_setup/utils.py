@@ -104,6 +104,9 @@ def create_snt_account(
     except IntegrityError as e:
         raise ValidationError(detail=f"An account already exists with the name {account_name}") from e
 
+    data_source.organization = account.organization
+    data_source.save(update_fields=["organization"])
+
     # Create Project
     project = Project.objects.create(name="Main project", account=account, app_id=uuid.uuid4())
     data_source.projects.add(project)
