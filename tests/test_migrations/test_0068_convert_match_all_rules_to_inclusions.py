@@ -1,6 +1,9 @@
+from unittest import skip
+
 from iaso.test import IasoMigratorTestCase
 
 
+@skip("skipping because this migration was successfully applied on prod - keeping it for future reference")
 class Test0068ConvertMatchAllRulesToInclusions(IasoMigratorTestCase):
     """Legacy {"all": true} rules become inclusion-only rules over the org units they already cover;
     other rules are left untouched."""

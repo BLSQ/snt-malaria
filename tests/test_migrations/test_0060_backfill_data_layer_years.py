@@ -1,6 +1,9 @@
+from unittest import skip
+
 from iaso.test import IasoMigratorTestCase
 
 
+@skip("skipping because this migration was successfully applied on prod - keeping it for future reference")
 class Test0060BackfillDataLayerYears(IasoMigratorTestCase):
     """The old, single global `reference_year` field is dropped in favor of a per-metric-type
     `data_layer_years` map. Migrating scenarios that already have a `reference_year` set must
