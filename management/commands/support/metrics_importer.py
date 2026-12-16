@@ -176,6 +176,8 @@ class MetricsImporter:
                 else:
                     metric_type = MetricType(
                         account=self.account,
+                        # bulk_create skips MetricType.save(), which would fill it from the account
+                        organization_id=self.account.organization_id,
                         name=row["LABEL"],
                         code=row["VARIABLE"],
                         description=row["DESCRIPTION"],
