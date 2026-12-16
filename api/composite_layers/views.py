@@ -70,7 +70,7 @@ class CompositeLayerViewSet(viewsets.ModelViewSet):
         """A graph can name a layer that has since been deleted, so ids read from it are checked."""
         if metric_type_id is None:
             return None
-        if not MetricType.objects.filter(id=metric_type_id, account=account).exists():
+        if not MetricType.objects.visible_to(account).filter(id=metric_type_id).exists():
             return None
         return metric_type_id
 

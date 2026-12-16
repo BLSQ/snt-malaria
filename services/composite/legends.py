@@ -30,7 +30,7 @@ def _get_reference_metric_type(account, reference_id) -> MetricType | None:
         reference_id = int(reference_id)
     except (TypeError, ValueError):
         return None
-    reference = MetricType.objects.filter(id=reference_id, account=account).first()
+    reference = MetricType.objects.visible_to(account).filter(id=reference_id).first()
     if reference is None or not reference.legend_type or not reference.legend_config:
         return None
     return reference

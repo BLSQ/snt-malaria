@@ -25,7 +25,7 @@ def get_intervention_org_units(account):
 
 
 def get_account_metric_type_ids(account) -> set:
-    return set(MetricType.objects.filter(account=account).values_list("id", flat=True))
+    return set(MetricType.objects.visible_to(account).values_list("id", flat=True))
 
 
 class AccountSettings(models.Model):

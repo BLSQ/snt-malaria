@@ -249,17 +249,16 @@ class CompositeGraphEvaluator:
 
         # Categorical layers (e.g. seasonality) store their category in ``string_value`` with a null
         # ``value``, so read both and keep whichever the row carries. Year-less rows go under the
-        # ``None`` (timeless) bucket. The account filter on the join keeps tenancy in one query; the
+        # ``None`` (timeless) bucket. The visibility filter keeps tenancy in one query; the
         # ownership check below only runs when nothing came back.
-        queryset = MetricValue.objects.filter(
+        queryset = MetricValue.objects.visible_to(self.account).filter(
             metric_type_id=metric_type_id,
-            metric_type__account=self.account,
             org_unit_id__in=self.org_unit_ids,
         )
         if pinned_year is not None:
             queryset = queryset.filter(year=pinned_year)
         rows = list(queryset.values_list("org_unit_id", "year", "value", "string_value"))
-        if not rows and not MetricType.objects.filter(id=metric_type_id, account=self.account).exists():
+        if not rows and not MetricType.objects.visible_to(self.account).filter(id=metric_type_id).exists():
             raise CompositeGraphError(f"Metric type {metric_type_id} does not belong to this account.")
 
         values_by_year: ValuesByYear = {}
@@ -671,7 +670,7 @@ class CompositeGraphEvaluator:
             metric_type_id = int(raw_id)
         except (TypeError, ValueError):
             return None
-        metric_type = MetricType.objects.filter(id=metric_type_id, account=self.account).first()
+        metric_type = MetricType.objects.visible_to(self.account).filter(id=metric_type_id).first()
         if metric_type and isinstance(metric_type.legend_config, dict):
             domain = metric_type.legend_config.get("domain")
             if isinstance(domain, list) and domain:

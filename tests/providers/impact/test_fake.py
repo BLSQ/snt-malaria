@@ -90,7 +90,7 @@ class FakeProviderConfigTests(SNTMalariaTestCase):
     def test_valid_config_initialises(self):
         provider = _make_provider(self.account)
         self.assertEqual(provider._population_metric_code, "POP")
-        self.assertEqual(provider._account_id, self.account.id)
+        self.assertEqual(provider._account, self.account)
 
     def test_get_meta_returns_provider_key(self):
         provider = _make_provider(self.account)
