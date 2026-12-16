@@ -1,5 +1,5 @@
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from iaso.api.common import DropdownOptionsWithRepresentationSerializer
 from iaso.models.metric import MetricType
@@ -9,6 +9,7 @@ from plugins.snt_malaria.api.intervention_cost_breakdown_line.serializers import
     InterventionCostBreakdownLineWriteSerializer,
 )
 from plugins.snt_malaria.models import InterventionCostBreakdownLine, ScenarioRuleCostOverride
+from plugins.snt_malaria.providers.impact.base import ImpactProviderMeta
 from plugins.snt_malaria.tests.api.intervention_cost_breakdown_lines.common_base import (
     InterventionCostBreakdownLineBase,
 )
@@ -533,3 +534,151 @@ class InterventionCostBreakdownLineWriteSerializerTests(InterventionCostBreakdow
         self.assertEqual(saved_lines[1].created_by, self.user_write)
         self.assertEqual(saved_lines[1].updated_by, self.user_write)
         self.assertTrue(saved_lines[1].is_proportional)
+
+
+@patch("plugins.snt_malaria.api.intervention_cost_breakdown_line.serializers.get_provider_for_account")
+class InterventionCostBreakdownLineImpactDriverSerializerTests(InterventionCostBreakdownLineBase):
+    def setUp(self):
+        super().setUp()
+        self.context = {"request": Mock(user=self.user_write)}
+        self.population_metric = MetricType.objects.create(account=self.account, name="Population", code="pop")
+        self.provider = Mock()
+        self.provider.get_meta.return_value = ImpactProviderMeta(
+            provider_key="swisstph_emulator",
+            countable_metrics=("number_cases", "number_uncomplicated_cases", "number_severe_cases"),
+        )
+        self.provider.get_age_groups.return_value = ["0-5", "0-100"]
+
+    def _impact_line_data(self, **overrides):
+        return {
+            "name": "Treatment of severe cases",
+            "unit_cost": 10,
+            "unit_type": self.unit_type_other.id,
+            "category": "Procurement",
+            "intervention": self.intervention_chemo_iptp.id,
+            "is_proportional": True,
+            "impact_metric": "number_severe_cases",
+            "impact_age_group": "0-5",
+            **overrides,
+        }
+
+    def _validate(self, data, instance=None, partial=False):
+        serializer_class = (
+            InterventionCostBreakdownLineSingleWriteSerializer
+            if instance
+            else InterventionCostBreakdownLineWriteSerializer
+        )
+        serializer = serializer_class(instance, data=data, partial=partial, context=self.context)
+        return serializer.is_valid(), serializer
+
+    def _create_impact_line(self):
+        return self.create_snt_cost_line(
+            self.intervention_chemo_iptp,
+            is_proportional=True,
+            impact_metric="number_severe_cases",
+            impact_age_group="0-5",
+        )
+
+    def test_impact_line_keeps_its_metric_and_age_group(self, mock_get_provider):
+        mock_get_provider.return_value = self.provider
+
+        is_valid, serializer = self._validate(self._impact_line_data())
+
+        self.assertTrue(is_valid, serializer.errors)
+        self.assertEqual(serializer.validated_data["impact_metric"], "number_severe_cases")
+        self.assertEqual(serializer.validated_data["impact_age_group"], "0-5")
+        self.assertIsNone(serializer.validated_data["population_layer"])
+
+    def test_impact_line_rejects_a_non_countable_metric(self, mock_get_provider):
+        mock_get_provider.return_value = self.provider
+
+        is_valid, serializer = self._validate(self._impact_line_data(impact_metric="prevalence_rate"))
+
+        self.assertFalse(is_valid)
+        self.assertIn("impact_metric", serializer.errors)
+
+    def test_impact_line_rejects_a_metric_the_provider_does_not_produce(self, mock_get_provider):
+        mock_get_provider.return_value = self.provider
+
+        is_valid, serializer = self._validate(self._impact_line_data(impact_metric="direct_deaths"))
+
+        self.assertFalse(is_valid)
+        self.assertIn("impact_metric", serializer.errors)
+
+    def test_impact_line_rejects_an_unknown_age_group(self, mock_get_provider):
+        mock_get_provider.return_value = self.provider
+
+        is_valid, serializer = self._validate(self._impact_line_data(impact_age_group="5-10"))
+
+        self.assertFalse(is_valid)
+        self.assertIn("impact_age_group", serializer.errors)
+
+    def test_impact_line_requires_an_age_group(self, mock_get_provider):
+        mock_get_provider.return_value = self.provider
+
+        is_valid, serializer = self._validate(self._impact_line_data(impact_age_group=None))
+
+        self.assertFalse(is_valid)
+        self.assertIn("impact_age_group", serializer.errors)
+
+    def test_impact_line_is_rejected_without_impact_provider(self, mock_get_provider):
+        mock_get_provider.return_value = None
+
+        is_valid, serializer = self._validate(self._impact_line_data())
+
+        self.assertFalse(is_valid)
+        self.assertIn("impact_metric", serializer.errors)
+
+    def test_line_with_both_population_and_impact_drivers_is_rejected(self, mock_get_provider):
+        mock_get_provider.return_value = self.provider
+
+        is_valid, serializer = self._validate(self._impact_line_data(population_layer=self.population_metric.id))
+
+        self.assertFalse(is_valid)
+        self.assertIn("impact_metric", serializer.errors)
+
+    def test_fixed_line_drops_impact_driver(self, mock_get_provider):
+        is_valid, serializer = self._validate(self._impact_line_data(is_proportional=False))
+
+        self.assertTrue(is_valid, serializer.errors)
+        self.assertIsNone(serializer.validated_data["impact_metric"])
+        self.assertIsNone(serializer.validated_data["impact_age_group"])
+        mock_get_provider.assert_not_called()
+
+    def test_switching_population_line_to_impact_clears_population_layer(self, mock_get_provider):
+        mock_get_provider.return_value = self.provider
+        line = self.create_snt_cost_line(
+            self.intervention_chemo_iptp, is_proportional=True, population_layer=self.population_metric
+        )
+
+        is_valid, serializer = self._validate(
+            {"impact_metric": "number_cases", "impact_age_group": "0-100"}, instance=line, partial=True
+        )
+
+        self.assertTrue(is_valid, serializer.errors)
+        serializer.save()
+        line.refresh_from_db()
+        self.assertIsNone(line.population_layer)
+        self.assertEqual(line.impact_metric, "number_cases")
+
+    def test_switching_impact_line_to_population_clears_impact_driver(self, mock_get_provider):
+        line = self._create_impact_line()
+
+        is_valid, serializer = self._validate(
+            {"population_layer": self.population_metric.id}, instance=line, partial=True
+        )
+
+        self.assertTrue(is_valid, serializer.errors)
+        serializer.save()
+        line.refresh_from_db()
+        self.assertEqual(line.population_layer, self.population_metric)
+        self.assertIsNone(line.impact_metric)
+        self.assertIsNone(line.impact_age_group)
+
+    def test_editing_an_impact_line_without_touching_its_driver_skips_provider_checks(self, mock_get_provider):
+        line = self._create_impact_line()
+
+        is_valid, serializer = self._validate({"unit_cost": 12}, instance=line, partial=True)
+
+        self.assertTrue(is_valid, serializer.errors)
+        mock_get_provider.assert_not_called()

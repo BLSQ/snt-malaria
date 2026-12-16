@@ -11,7 +11,9 @@ import { ProgressBar } from '../../../../components/LinearProgress';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
 import { formatCost } from '../../libs/cost-utils';
+import { AffectedImpactIssue } from '../../libs/impact-issues';
 import { CostLineRow, CostLineRowData } from './CostLineRow';
+import { ImpactIssuesIndicator } from './ImpactIssuesIndicator';
 
 export type BudgetRowData = {
     interventionId: number;
@@ -22,6 +24,7 @@ export type BudgetRowData = {
     };
     totalCost: number;
     costBreakdowns: CostLineRowData[];
+    affectedImpactIssues: AffectedImpactIssue[];
 };
 
 type Props = {
@@ -80,27 +83,36 @@ export const BudgetRow: FC<Props> = ({
                         key={`budget_row_${intervention.interventionId}_year_${year}`}
                         align="center"
                     >
-                        <Typography
-                            variant="body1"
-                            component="span"
-                            sx={{ ...styles.emphasis }}
+                        <ImpactIssuesIndicator
+                            affectedIssues={intervention.affectedImpactIssues}
+                            year={year}
                         >
-                            {formatCost(
-                                intervention.yearCosts[year] || 0,
-                                currency,
-                            )}
-                        </Typography>
+                            <Typography
+                                variant="body1"
+                                component="span"
+                                sx={{ ...styles.emphasis }}
+                            >
+                                {formatCost(
+                                    intervention.yearCosts[year] || 0,
+                                    currency,
+                                )}
+                            </Typography>
+                        </ImpactIssuesIndicator>
                     </TableCell>
                 ))}
 
                 <TableCell align="right">
-                    <Typography
-                        variant="body1"
-                        component="span"
-                        sx={styles.supEmphasis}
+                    <ImpactIssuesIndicator
+                        affectedIssues={intervention.affectedImpactIssues}
                     >
-                        {formatCost(intervention.totalCost, currency)}
-                    </Typography>
+                        <Typography
+                            variant="body1"
+                            component="span"
+                            sx={styles.supEmphasis}
+                        >
+                            {formatCost(intervention.totalCost, currency)}
+                        </Typography>
+                    </ImpactIssuesIndicator>
                 </TableCell>
                 <TableCell align="center">
                     <ProgressBar

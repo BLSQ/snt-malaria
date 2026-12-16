@@ -1,7 +1,5 @@
 import React, { FC, useMemo } from 'react';
-import GroupsIcon from '@mui/icons-material/Groups';
 import InfoIcon from '@mui/icons-material/InfoOutlined';
-import NumbersIcon from '@mui/icons-material/Numbers';
 import Box from '@mui/material/Box/Box';
 import IconButton from '@mui/material/IconButton/IconButton';
 import Stack from '@mui/material/Stack/Stack';
@@ -12,7 +10,15 @@ import Typography from '@mui/material/Typography/Typography';
 import { useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
 import { pluralize } from '../../../../utils/pluralize';
-import { formatConversionDirection } from '../../../interventions/utils/costBreakdownLine';
+import { CountableImpactMetricKey } from '../../../compareCustomize/types';
+import { useFormatImpactCostDriver } from '../../../interventions/hooks/useImpactCostDriver';
+import {
+    COST_DRIVER_ICONS,
+    COST_LINE_DRIVER_MESSAGES,
+    CostDriver,
+    formatConversionDirection,
+    getCostDriver,
+} from '../../../interventions/utils/costBreakdownLine';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
 import {
@@ -20,6 +26,8 @@ import {
     formatCost,
     formatQuantity,
 } from '../../libs/cost-utils';
+import { AffectedImpactIssue } from '../../libs/impact-issues';
+import { ImpactIssuesIndicator } from './ImpactIssuesIndicator';
 
 export type CostLineRowData = {
     id: number;
@@ -34,6 +42,9 @@ export type CostLineRowData = {
     conversionFactor: number | null;
     invertedConversionFactor: boolean | null;
     targetPopulation: string | null;
+    impactMetric: CountableImpactMetricKey | null;
+    impactAgeGroup: string | null;
+    affectedImpactIssues: AffectedImpactIssue[];
     buffer: number;
 };
 
@@ -76,7 +87,12 @@ export const CostLineRow: FC<Props> = ({ costLine, yearRange }) => {
     return (
         <TableRow sx={styles.costLineRow}>
             <TableCell align="left" colSpan={2} sx={styles.labelCell}>
-                <CostDriverIcon isProportional={costLine.isProportional} />
+                <CostDriverIcon
+                    driver={getCostDriver({
+                        is_proportional: costLine.isProportional,
+                        impact_metric: costLine.impactMetric,
+                    })}
+                />
                 <Typography variant="body2" component="span">
                     {costLine.label}
                 </Typography>
@@ -86,15 +102,27 @@ export const CostLineRow: FC<Props> = ({ costLine, yearRange }) => {
                     key={`cost_line_${costLine.label}_${year}`}
                     align="center"
                 >
-                    <Typography variant="body2" component="span">
-                        {formatCost(costLine.yearCosts[year] || 0, currency)}
-                    </Typography>
+                    <ImpactIssuesIndicator
+                        affectedIssues={costLine.affectedImpactIssues}
+                        year={year}
+                    >
+                        <Typography variant="body2" component="span">
+                            {formatCost(
+                                costLine.yearCosts[year] || 0,
+                                currency,
+                            )}
+                        </Typography>
+                    </ImpactIssuesIndicator>
                 </TableCell>
             ))}
             <TableCell align="right">
-                <Typography variant="body2" component="div">
-                    {formatCost(costLine.totalCost, currency)}
-                </Typography>
+                <ImpactIssuesIndicator
+                    affectedIssues={costLine.affectedImpactIssues}
+                >
+                    <Typography variant="body2" component="span">
+                        {formatCost(costLine.totalCost, currency)}
+                    </Typography>
+                </ImpactIssuesIndicator>
                 {costLine.unitName && costLine.quantity > 0 && (
                     <Typography
                         variant="caption"
@@ -114,29 +142,23 @@ export const CostLineRow: FC<Props> = ({ costLine, yearRange }) => {
 };
 
 type CostDriverTooltipProps = {
-    isProportional: boolean;
+    driver: CostDriver;
     children: React.ReactElement;
     /** When true, show the short definition only (no description). */
     short?: boolean;
 };
 
 const useCostDriverTooltipContent = (
-    isProportional: boolean,
+    driver: CostDriver,
     short: boolean,
 ): React.ReactNode => {
     const { formatMessage } = useSafeIntl();
-    const name = formatMessage(
-        isProportional
-            ? MESSAGES.budgetingCostLineProportionalLabel
-            : MESSAGES.budgetingCostLineFixedLabel,
-    );
+    const name = formatMessage(COST_LINE_DRIVER_MESSAGES[driver].label);
     if (short) {
         return name;
     }
     const description = formatMessage(
-        isProportional
-            ? MESSAGES.budgetingCostLineProportionalTooltip
-            : MESSAGES.budgetingCostLineFixedTooltip,
+        COST_LINE_DRIVER_MESSAGES[driver].description,
     );
     return (
         <>
@@ -146,11 +168,11 @@ const useCostDriverTooltipContent = (
 };
 
 const CostDriverTooltip: FC<CostDriverTooltipProps> = ({
-    isProportional,
+    driver,
     children,
     short = false,
 }) => {
-    const tooltipContent = useCostDriverTooltipContent(isProportional, short);
+    const tooltipContent = useCostDriverTooltipContent(driver, short);
     return (
         <Tooltip
             arrow={true}
@@ -166,20 +188,23 @@ const CostDriverTooltip: FC<CostDriverTooltipProps> = ({
 };
 
 type CostDriverIconProps = {
-    isProportional: boolean;
+    driver: CostDriver;
 };
 
-const CostDriverIcon: FC<CostDriverIconProps> = ({ isProportional }) => (
-    <CostDriverTooltip isProportional={isProportional} short>
-        <IconButton size="small" disableRipple sx={styles.costDriverIconButton}>
-            {isProportional ? (
-                <GroupsIcon sx={styles.costDriverIcon} />
-            ) : (
-                <NumbersIcon sx={styles.costDriverIcon} />
-            )}
-        </IconButton>
-    </CostDriverTooltip>
-);
+const CostDriverIcon: FC<CostDriverIconProps> = ({ driver }) => {
+    const DriverIcon = COST_DRIVER_ICONS[driver];
+    return (
+        <CostDriverTooltip driver={driver} short>
+            <IconButton
+                size="small"
+                disableRipple
+                sx={styles.costDriverIconButton}
+            >
+                <DriverIcon sx={styles.costDriverIcon} />
+            </IconButton>
+        </CostDriverTooltip>
+    );
+};
 
 type TooltipProps = {
     costLine: CostLineRowData;
@@ -188,6 +213,11 @@ type TooltipProps = {
 export const CostLineTooltip: FC<TooltipProps> = ({ costLine }) => {
     const { formatMessage } = useSafeIntl();
     const { currency } = usePlanningContext();
+    const formatImpactCostDriver = useFormatImpactCostDriver();
+    const impactDriverLabel = formatImpactCostDriver({
+        impact_metric: costLine.impactMetric,
+        impact_age_group: costLine.impactAgeGroup,
+    });
     const bufferPercent = bufferMultiplierToPercent(costLine.buffer);
     const unitLabel = useMemo(
         () =>
@@ -198,11 +228,13 @@ export const CostLineTooltip: FC<TooltipProps> = ({ costLine }) => {
                 costLine.unitName,
                 costLine.conversionFactor ?? 1,
                 Boolean(costLine.invertedConversionFactor),
+                Boolean(costLine.impactMetric),
             ),
         [
             costLine.unitName,
             costLine.invertedConversionFactor,
             costLine.conversionFactor,
+            costLine.impactMetric,
             formatMessage,
         ],
     );
@@ -254,6 +286,23 @@ export const CostLineTooltip: FC<TooltipProps> = ({ costLine }) => {
                                     {costLine.targetPopulation}
                                 </Typography>
                             </Tooltip>
+                        </Stack>
+                    )}
+                    {impactDriverLabel && (
+                        <Stack direction="row" alignItems="flex-start" gap={2}>
+                            <Typography
+                                variant="body2"
+                                sx={styles.tooltipLabel}
+                            >
+                                {formatMessage(MESSAGES.impactMetricLabel)}
+                            </Typography>
+                            <Typography
+                                variant="body2"
+                                textAlign="right"
+                                sx={styles.tooltipLongText}
+                            >
+                                {impactDriverLabel}
+                            </Typography>
                         </Stack>
                     )}
                     {!costLine.isProportional && (

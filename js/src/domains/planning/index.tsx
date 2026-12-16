@@ -201,6 +201,7 @@ export const Planning: FC = () => {
             interventionAssignments={interventionAssignments || []}
             canEditScenario={canEditScenario}
             budgets={budget?.results || []}
+            budgetImpactIssues={budget?.impact_issues || []}
         >
             {isLoadingOrgUnits && <LoadingSpinner />}
             <TopBar title={title} disableShadow sx={{ zIndex: 401 }} />

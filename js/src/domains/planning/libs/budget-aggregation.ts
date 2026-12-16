@@ -24,11 +24,12 @@ type CostLineKeyFn = (line: BudgetInterventionCostLine) => string;
 
 const byCategory: CostLineKeyFn = line => line.category;
 
-// Keeps procurement lines distinct by commodity unit and population layer, so
-// the per-commodity / per-layer widgets still see real sub-rows after an
-// across-years merge that `byCategory` would otherwise collapse into one line.
+// Keeps procurement lines distinct by commodity unit and cost driver (population
+// layer or impact metric), so the per-commodity / per-layer widgets still see
+// real sub-rows after an across-years merge that `byCategory` would otherwise
+// collapse into one line.
 const byCategoryUnitAndLayer: CostLineKeyFn = line =>
-    `${line.category}::${line.cost_unit_name ?? ''}::${line.target_population_layer_id ?? ''}`;
+    `${line.category}::${line.cost_unit_name ?? ''}::${line.target_population_layer_id ?? ''}::${line.impact_metric ?? ''}::${line.impact_age_group ?? ''}`;
 
 const mergeCostLines = (
     lines: BudgetInterventionCostLine[],

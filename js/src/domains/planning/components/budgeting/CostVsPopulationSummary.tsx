@@ -28,6 +28,7 @@ import {
 } from '../../../../components/WidgetCard';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
+import { useBudgetIssuesWarning } from '../../hooks/useBudgetIssuesWarning';
 import { useInterventionCategoryColors } from '../../hooks/useInterventionCategoryColors';
 import {
     aggregatePopulationLayersByIntervention,
@@ -114,6 +115,7 @@ const PopulationLayerDot: FC<DotShapeProps> = ({ cx, cy, payload }) => {
 
 export const CostVsPopulationSummary: FC = () => {
     const { formatMessage } = useSafeIntl();
+    const budgetIssuesWarning = useBudgetIssuesWarning();
     const { gridProps, axisProps } = useChartTheme();
     const { budgets, currency } = usePlanningContext();
     const [xMetric, setXMetric] = useState<XMetric>('total');
@@ -294,6 +296,7 @@ export const CostVsPopulationSummary: FC = () => {
     return (
         <WidgetCard
             title={formatMessage(MESSAGES.costVsPopulationTitle)}
+            warning={budgetIssuesWarning}
             icon={BubbleChartOutlined}
             dropdown={dropdowns}
             bodySx={{ display: 'flex', flexDirection: 'column' }}

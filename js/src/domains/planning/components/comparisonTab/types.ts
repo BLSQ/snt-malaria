@@ -5,6 +5,7 @@ export type ComparisonSlot = {
     key: string;
     scenarioId: number;
     year: number;
+    scenarioName: string;
     label: string;
     color: string;
     // True only for the fixed slot (the scenario the Planning page is

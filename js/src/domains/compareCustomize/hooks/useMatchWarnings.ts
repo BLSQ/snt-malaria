@@ -84,35 +84,28 @@ export const useMatchWarnings = ({
         const withoutImpactRef: ScenarioWarningGroup[] = [];
 
         displayScenarios.forEach(scenario => {
-            const impact = impactsByScenarioId.get(scenario.id);
-            if (!impact) return;
-            notFound.push({
-                scenario,
-                orgUnits: impact.org_units_not_found ?? [],
-            });
-            (impact.unmatched_intervention_mixes ?? []).forEach(mix => {
-                unmatchedMixes.push({
-                    scenario,
-                    key: mix.interventions
-                        .map(intervention => intervention.id)
-                        .sort((a, b) => a - b)
-                        .join('-'),
-                    interventionNames: mix.interventions.map(
-                        intervention => intervention.name,
-                    ),
-                    orgUnits: mix.org_units,
-                });
-            });
-            (impact.interventions_without_impact_ref ?? []).forEach(
-                ({ intervention, org_units }) => {
-                    withoutImpactRef.push({
+            impactsByScenarioId.get(scenario.id)?.issues.forEach(issue => {
+                if (issue.kind === 'org_units_not_found') {
+                    notFound.push({ scenario, orgUnits: issue.org_units });
+                } else if (issue.kind !== 'years_not_covered') {
+                    const group = {
                         scenario,
-                        key: `${intervention.id}`,
-                        interventionNames: [intervention.name],
-                        orgUnits: org_units,
-                    });
-                },
-            );
+                        key: issue.interventions
+                            .map(intervention => intervention.id)
+                            .sort((a, b) => a - b)
+                            .join('-'),
+                        interventionNames: issue.interventions.map(
+                            intervention => intervention.name,
+                        ),
+                        orgUnits: issue.org_units,
+                    };
+                    if (issue.kind === 'unmatched_intervention_mix') {
+                        unmatchedMixes.push(group);
+                    } else {
+                        withoutImpactRef.push(group);
+                    }
+                }
+            });
         });
 
         return {

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from iaso.api.common.serializer_fields import CommaSeparatedListField
 from plugins.snt_malaria.models import Scenario
+from plugins.snt_malaria.services.impact import ImpactIssueKind
 
 
 # -- Request serializers -----------------------------------------------------
@@ -71,26 +72,35 @@ class InterventionRefSerializer(serializers.Serializer):
     name = serializers.CharField()
 
 
-class InterventionWithoutImpactRefSerializer(serializers.Serializer):
-    intervention = InterventionRefSerializer()
+class ImpactIssueSerializer(serializers.Serializer):
+    FIELDS_BY_KIND = {
+        ImpactIssueKind.ORG_UNITS_NOT_FOUND: {"org_units"},
+        ImpactIssueKind.UNMATCHED_INTERVENTION_MIX: {"interventions", "org_units"},
+        ImpactIssueKind.INTERVENTION_WITHOUT_IMPACT_REF: {"interventions", "org_units"},
+        ImpactIssueKind.YEARS_NOT_COVERED: {"min_year", "max_year"},
+    }
+
+    kind = serializers.CharField(source="kind.value")
     org_units = OrgUnitRefSerializer(many=True)
-
-
-class UnmatchedInterventionMixSerializer(serializers.Serializer):
     interventions = InterventionRefSerializer(many=True)
-    org_units = OrgUnitRefSerializer(many=True)
+    min_year = serializers.IntegerField(allow_null=True)
+    max_year = serializers.IntegerField(allow_null=True)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        fields = self.FIELDS_BY_KIND[instance.kind]
+        return {name: value for name, value in data.items() if name == "kind" or name in fields}
 
 
 class ImpactProviderMetaSerializer(serializers.Serializer):
     provider_key = serializers.CharField()
     metric_annotations = serializers.DictField(child=serializers.CharField())
     version = serializers.CharField(allow_null=True)
+    countable_metrics = serializers.ListField(child=serializers.CharField())
 
 
 class ScenarioImpactSerializer(ImpactMetricsSerializer):
     scenario_id = serializers.IntegerField()
     by_year = YearMetricsSerializer(many=True)
     org_units = OrgUnitMetricsSerializer(many=True)
-    org_units_not_found = OrgUnitRefSerializer(many=True, default=[])
-    unmatched_intervention_mixes = UnmatchedInterventionMixSerializer(many=True, default=[])
-    interventions_without_impact_ref = InterventionWithoutImpactRefSerializer(many=True, default=[])
+    issues = ImpactIssueSerializer(many=True, default=[])

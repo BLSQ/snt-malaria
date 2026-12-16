@@ -11,6 +11,7 @@ from plugins.snt_malaria.providers.impact.base import (
     PER_1000_PEOPLE,
     BulkMatchResult,
     DataIntegrityError,
+    ImpactMetric,
     ImpactMetricWithConfidenceInterval,
     ImpactProvider,
     ImpactProviderMeta,
@@ -65,6 +66,7 @@ class IDMImpactProvider(ImpactProvider):
             "incidence": PER_1000_PEOPLE,
             "severe_incidence": PER_1000_PEOPLE,
         },
+        countable_metrics=(ImpactMetric.NUMBER_CASES, ImpactMetric.NUMBER_SEVERE_CASES),
     )
 
     def __init__(self, config_id: int, config: dict, secret: str):

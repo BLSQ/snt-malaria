@@ -22,4 +22,6 @@ export const overrideColors = {
     mutedIcon: palette.text.secondary,
     notApplicableText: alpha(ink, 0.38),
     emptyDot: alpha(ink, 0.12),
+    warningBackground: alpha(palette.warning.main, 0.12),
+    warningText: palette.warning.dark,
 };

@@ -22,6 +22,7 @@ import { useAutoYAxisWidth } from '../../../../../components/useAutoYAxisWidth';
 import { WidgetCard } from '../../../../../components/WidgetCard';
 import { MESSAGES } from '../../../../messages';
 import { useScenarioComparisonContext } from '../../../contexts/ScenarioComparisonContext';
+import { useComparisonBudgetIssuesWarning } from '../../../hooks/useBudgetIssuesWarning';
 import { mergeSlotYearlyCostsByYear } from '../../../libs/comparison-aggregation';
 import { formatBigNumber } from '../../../libs/cost-utils';
 
@@ -39,6 +40,7 @@ const styles = {
 
 export const TotalCostPerYearWidget: FC = () => {
     const { formatMessage } = useSafeIntl();
+    const budgetIssuesWarning = useComparisonBudgetIssuesWarning(true);
     const { gridProps, axisProps } = useChartTheme();
     const { slots, totalCostsBySlotKey, isBudgetLoading, currency } =
         useScenarioComparisonContext();
@@ -72,7 +74,7 @@ export const TotalCostPerYearWidget: FC = () => {
                 return entry?.value != null
                     ? [
                           {
-                              label: slot.label,
+                              label: slot.scenarioName,
                               value: formatCost(entry.value),
                               color: slot.color,
                           },
@@ -87,6 +89,7 @@ export const TotalCostPerYearWidget: FC = () => {
     return (
         <WidgetCard
             title={formatMessage(MESSAGES.comparisonTotalCostPerYearTitle)}
+            warning={budgetIssuesWarning}
             icon={ShowChartOutlinedIcon}
             isLoading={isBudgetLoading}
             bodySx={styles.cardBody}
@@ -122,7 +125,7 @@ export const TotalCostPerYearWidget: FC = () => {
                                     key={slot.key}
                                     type="monotone"
                                     dataKey={slot.key}
-                                    name={slot.label}
+                                    name={slot.scenarioName}
                                     stroke={slot.color}
                                     strokeWidth={2}
                                     dot={{ r: 3 }}

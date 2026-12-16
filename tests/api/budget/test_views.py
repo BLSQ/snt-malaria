@@ -153,6 +153,31 @@ class BudgetAPITestCase(SNTMalariaAPITestCase):
         for yearly_result in result["results"]:
             self.assertEqual(yearly_result["total_cost"], 0)
 
+    def _create_impact_driven_line(self):
+        return self.create_snt_cost_line(
+            self.intervention_chemo_smc,
+            is_proportional=True,
+            impact_metric=InterventionCostBreakdownLine.ImpactMetric.NUMBER_SEVERE_CASES,
+            impact_age_group="0-100",
+        )
+
+    def test_budget_without_impact_provider_reports_the_impact_driven_line_every_year(self):
+        line = self._create_impact_driven_line()
+        self.client.force_authenticate(user=self.user_with_full_perm)
+
+        response = self.client.get(BASE_URL, {"scenario_id": self.scenario.id})
+
+        result = self.assertJSONResponse(response, status.HTTP_200_OK)
+        self.assertEqual(result["impact_issues"], [{"kind": "no_impact_provider", "cost_line_ids": [line.id]}])
+
+    def test_budget_by_grant_does_not_fail_on_impact_issues(self):
+        self._create_impact_driven_line()
+        self.client.force_authenticate(user=self.user_with_full_perm)
+
+        response = self.client.get(f"{BASE_URL}by_grant/", {"scenario_id": self.scenario.id})
+
+        self.assertJSONResponse(response, status.HTTP_200_OK)
+
     def test_list_budget_unknown_scenario_returns_404(self):
         self.client.force_authenticate(user=self.user_with_full_perm)
         response = self.client.get(BASE_URL, {"scenario_id": 99999})

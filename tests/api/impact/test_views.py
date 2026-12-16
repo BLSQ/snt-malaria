@@ -118,11 +118,12 @@ class ImpactProviderMetaViewTests(ImpactViewsBaseTestCase):
         self.assertJSONResponse(response, status.HTTP_401_UNAUTHORIZED)
 
     @patch("plugins.snt_malaria.api.impact.views.get_provider_for_account")
-    def test_returns_the_provider_key_and_metric_annotations(self, mock_get_provider):
+    def test_returns_the_provider_key_metric_annotations_and_countable_metrics(self, mock_get_provider):
         mock_provider = MagicMock()
         mock_provider.get_meta.return_value = ImpactProviderMeta(
             provider_key="swisstph",
             metric_annotations={"number_cases": "Treated cases"},
+            countable_metrics=("number_cases", "number_severe_cases"),
         )
         mock_get_provider.return_value = mock_provider
 
@@ -130,7 +131,12 @@ class ImpactProviderMetaViewTests(ImpactViewsBaseTestCase):
         result = self.assertJSONResponse(self.client.get(PROVIDER_META_URL), status.HTTP_200_OK)
         self.assertEqual(
             result,
-            {"provider_key": "swisstph", "metric_annotations": {"number_cases": "Treated cases"}, "version": None},
+            {
+                "provider_key": "swisstph",
+                "metric_annotations": {"number_cases": "Treated cases"},
+                "version": None,
+                "countable_metrics": ["number_cases", "number_severe_cases"],
+            },
         )
 
     @patch("plugins.snt_malaria.api.impact.views.get_provider_for_account")

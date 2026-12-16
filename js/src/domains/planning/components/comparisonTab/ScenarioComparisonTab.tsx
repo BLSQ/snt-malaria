@@ -145,17 +145,20 @@ export const ScenarioComparisonTab: FC<Props> = ({ header }) => {
                 key: 'slot-0',
                 scenarioId: scenario.id,
                 year: currentYear,
+                scenarioName: scenario.name,
                 label: `${scenario.name} (${formatYear(currentYear)})`,
                 color: getScenarioColor(0),
                 isCurrent: true,
             });
         }
         extraSlots.forEach((slot, index) => {
+            const scenarioName = scenarioNameById.get(slot.scenarioId) ?? '';
             result.push({
                 key: `slot-${index + 1}`,
                 scenarioId: slot.scenarioId,
                 year: slot.year,
-                label: `${scenarioNameById.get(slot.scenarioId) ?? ''} (${formatYear(slot.year)})`,
+                scenarioName,
+                label: `${scenarioName} (${formatYear(slot.year)})`,
                 color: getScenarioColor(index + 1),
                 isCurrent: false,
             });
@@ -163,8 +166,12 @@ export const ScenarioComparisonTab: FC<Props> = ({ header }) => {
         return result;
     }, [scenario, currentYear, extraSlots, scenarioNameById, formatYear]);
 
-    const { budgetsBySlotKey, totalCostsBySlotKey, isBudgetLoading } =
-        useScenarioComparisonData(slots);
+    const {
+        budgetsBySlotKey,
+        totalCostsBySlotKey,
+        impactIssuesBySlotKey,
+        isBudgetLoading,
+    } = useScenarioComparisonData(slots);
 
     // `slots` is briefly empty while the current scenario is still loading
     // (e.g. right after switching scenarios) -- guard against `12 / 0`.
@@ -206,6 +213,7 @@ export const ScenarioComparisonTab: FC<Props> = ({ header }) => {
                     slots={slots}
                     budgetsBySlotKey={budgetsBySlotKey}
                     totalCostsBySlotKey={totalCostsBySlotKey}
+                    impactIssuesBySlotKey={impactIssuesBySlotKey}
                     isBudgetLoading={isBudgetLoading}
                     currency={currency}
                     orgUnitIds={orgUnitIds}

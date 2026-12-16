@@ -6,7 +6,7 @@ import React, {
     useMemo,
 } from 'react';
 import { ComparisonSlot } from '../components/comparisonTab/types';
-import { Budget } from '../types/budget';
+import { Budget, BudgetImpactIssue } from '../types/budget';
 import { YearlyCost } from '../types/comparisonAggregation';
 
 type ScenarioComparisonContextType = {
@@ -16,6 +16,7 @@ type ScenarioComparisonContextType = {
     // whole series, not just the slot's selected year, but not the full
     // `Budget` objects either.
     totalCostsBySlotKey: Map<string, YearlyCost[]>;
+    impactIssuesBySlotKey: Map<string, BudgetImpactIssue[]>;
     isBudgetLoading: boolean;
     currency: string;
     // The header's org-unit selector, narrowed to the intervention org-unit
@@ -36,6 +37,7 @@ const ScenarioComparisonContext = createContext<ScenarioComparisonContextType>({
     slots: [],
     budgetsBySlotKey: new Map(),
     totalCostsBySlotKey: new Map(),
+    impactIssuesBySlotKey: new Map(),
     isBudgetLoading: false,
     currency: '',
     orgUnitIds: new Set(),
@@ -51,6 +53,7 @@ export const ScenarioComparisonProvider: FC<
     slots,
     budgetsBySlotKey,
     totalCostsBySlotKey,
+    impactIssuesBySlotKey,
     isBudgetLoading,
     currency,
     orgUnitIds,
@@ -68,6 +71,7 @@ export const ScenarioComparisonProvider: FC<
             slots,
             budgetsBySlotKey,
             totalCostsBySlotKey,
+            impactIssuesBySlotKey,
             isBudgetLoading,
             currency,
             orgUnitIds,
@@ -79,6 +83,7 @@ export const ScenarioComparisonProvider: FC<
             slots,
             budgetsBySlotKey,
             totalCostsBySlotKey,
+            impactIssuesBySlotKey,
             isBudgetLoading,
             currency,
             orgUnitIds,

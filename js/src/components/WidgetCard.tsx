@@ -8,6 +8,8 @@ import Tooltip from '@mui/material/Tooltip/Tooltip';
 import Typography from '@mui/material/Typography/Typography';
 import { LoadingSpinner } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
+import { HighlightChip } from './HighlightChip';
+import { WarningIndicatorIcon } from './WarningIndicatorIcon';
 
 export type WidgetCardDropdown<T extends string | number> = {
     value: T;
@@ -17,9 +19,15 @@ export type WidgetCardDropdown<T extends string | number> = {
     disabled?: boolean;
 };
 
+export type WidgetCardWarning = {
+    label: string;
+    details: ReactNode;
+};
+
 type Props<T extends string | number = string | number> = {
     title: string;
     tooltip?: string;
+    warning?: WidgetCardWarning;
     icon?: React.ElementType;
     iconSx?: Record<string, unknown>;
     actions?: ReactNode;
@@ -69,6 +77,10 @@ const styles = {
         fontWeight: 500,
         color: 'text.primary',
     },
+    warningChip: {
+        display: 'inline-flex',
+        cursor: 'default',
+    },
     body: {
         position: 'relative',
         flex: 1,
@@ -89,6 +101,7 @@ const styles = {
 export const WidgetCard = <T extends string | number = string | number>({
     title,
     tooltip,
+    warning,
     icon,
     iconSx,
     actions,
@@ -125,6 +138,17 @@ export const WidgetCard = <T extends string | number = string | number>({
                                         fontSize: '1rem',
                                         cursor: 'help',
                                     }}
+                                />
+                            </Box>
+                        </Tooltip>
+                    )}
+                    {warning && (
+                        <Tooltip title={warning.details}>
+                            <Box component="span" sx={styles.warningChip}>
+                                <HighlightChip
+                                    variant="warning"
+                                    icon={<WarningIndicatorIcon size={14} />}
+                                    label={warning.label}
                                 />
                             </Box>
                         </Tooltip>

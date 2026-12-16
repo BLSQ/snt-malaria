@@ -1,22 +1,22 @@
 import React, { FC, memo, useCallback, useMemo } from 'react';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import GroupsIcon from '@mui/icons-material/Groups';
-import NumbersIcon from '@mui/icons-material/Numbers';
 import Box from '@mui/material/Box/Box';
 import IconButton from '@mui/material/IconButton/IconButton';
-import MenuItem from '@mui/material/MenuItem/MenuItem';
-import Select from '@mui/material/Select/Select';
-import { SelectChangeEvent } from '@mui/material/Select/SelectInput';
 import Tooltip from '@mui/material/Tooltip/Tooltip';
 import Typography from '@mui/material/Typography/Typography';
 import { getCurrencyAffixes, useSafeIntl } from 'bluesquare-components';
 import { SxStyles } from 'Iaso/types/general';
-import { DropdownOptions } from 'Iaso/types/utils';
 import { NumberInput } from '../../../../components/NumberInput';
 import { useInterventionContext } from '../../../interventions/contexts/InterventionContext';
+import { useFormatImpactCostDriver } from '../../../interventions/hooks/useImpactCostDriver';
 import { InterventionCostBreakdownLine } from '../../../interventions/types';
-import { formatConversionDirection } from '../../../interventions/utils/costBreakdownLine';
+import {
+    COST_DRIVER_ICONS,
+    COST_ITEM_DRIVER_MESSAGES,
+    formatConversionDirection,
+    getCostDriver,
+} from '../../../interventions/utils/costBreakdownLine';
 import { MESSAGES } from '../../../messages';
 import { LineHandler, PartialLineHandler } from '../types';
 import { COST_ITEMS_COLUMNS, costItemsRowLayout } from './costItemsColumns';
@@ -59,20 +59,13 @@ const styles = {
     },
     unitCost: COST_ITEMS_COLUMNS.unitCost,
     unitCostCaption: { ...COST_ITEMS_COLUMNS.unitCostCaption, ...caption },
-    targetPopulation: COST_ITEMS_COLUMNS.targetPopulation,
+    costDriver: COST_ITEMS_COLUMNS.costDriver,
     factor: COST_ITEMS_COLUMNS.factor,
     factorCaption: { ...COST_ITEMS_COLUMNS.factorCaption, ...caption },
     buffer: COST_ITEMS_COLUMNS.buffer,
     coverage: COST_ITEMS_COLUMNS.coverage,
-    select: {
-        height: 28,
-        width: '100%',
-        typography: 'body2',
-        backgroundColor: 'background.paper',
-        '&.Mui-disabled': { backgroundColor: 'grey.100', opacity: 0.45 },
-        '& .MuiSelect-select': { py: 0, ...ellipsis },
-    },
-    basisIcon: { color: 'text.secondary', display: 'flex' },
+    driverIcon: { color: 'text.secondary', display: 'flex' },
+    costDriverLabel: { display: 'block', ...ellipsis },
     name: ellipsis,
     mutedCaption: { color: 'text.disabled', lineHeight: 1.3, ...ellipsis },
     actions: { ...COST_ITEMS_COLUMNS.actions, display: 'flex' },
@@ -97,9 +90,17 @@ const CostItemRowComponent: FC<Props> = ({
     onDelete,
 }) => {
     const { formatMessage } = useSafeIntl();
-    const { currency, defaultBufferPercent, populationOptions } =
-        useInterventionContext();
+    const { currency, defaultBufferPercent } = useInterventionContext();
+    const formatImpactCostDriver = useFormatImpactCostDriver();
     const currencyAffixes = getCurrencyAffixes(currency);
+    const driver = getCostDriver(line);
+    const DriverIcon = COST_DRIVER_ICONS[driver];
+    let costDriverLabel = line.population_layer_label ?? '';
+    if (driver === 'impact') {
+        costDriverLabel = formatImpactCostDriver(line) ?? '';
+    } else if (driver === 'fixed') {
+        costDriverLabel = formatMessage(MESSAGES.fixedCount);
+    }
 
     const handleEdit = useCallback(() => onEdit(line), [onEdit, line]);
     const handleDelete = useCallback(() => onDelete(line), [onDelete, line]);
@@ -113,34 +114,14 @@ const CostItemRowComponent: FC<Props> = ({
             coverage: commitField('coverage'),
         };
     }, [onUpdate, line.id]);
-    const handlePopulationChange = useCallback(
-        (event: SelectChangeEvent<number | ''>) =>
-            onUpdate(line.id, {
-                population_layer: Number(event.target.value),
-                population_layer_label:
-                    populationOptions.find(
-                        option => option.value === event.target.value,
-                    )?.label ?? null,
-            }),
-        [onUpdate, line.id, populationOptions],
-    );
-
     return (
         <Box sx={styles.row}>
             <Box sx={styles.nameCell}>
                 <Tooltip
-                    title={formatMessage(
-                        line.is_proportional
-                            ? MESSAGES.costItemProportionalLabel
-                            : MESSAGES.costItemFixedLabel,
-                    )}
+                    title={formatMessage(COST_ITEM_DRIVER_MESSAGES[driver])}
                 >
-                    <Box component="span" sx={styles.basisIcon}>
-                        {line.is_proportional ? (
-                            <GroupsIcon fontSize="small" />
-                        ) : (
-                            <NumbersIcon fontSize="small" />
-                        )}
+                    <Box component="span" sx={styles.driverIcon}>
+                        <DriverIcon fontSize="small" />
                     </Box>
                 </Tooltip>
                 <Box minWidth={0}>
@@ -175,32 +156,12 @@ const CostItemRowComponent: FC<Props> = ({
                 })}
             </Typography>
 
-            <Box sx={styles.targetPopulation}>
-                <Select
-                    size="small"
-                    value={
-                        (line.is_proportional && line.population_layer) || ''
-                    }
-                    onChange={handlePopulationChange}
-                    disabled={!line.is_proportional}
-                    sx={styles.select}
-                    inputProps={{
-                        'aria-label': formatMessage(
-                            MESSAGES.targetPopulationLabel,
-                        ),
-                    }}
-                >
-                    {populationOptions
-                        .filter(
-                            (option): option is DropdownOptions<number> =>
-                                option.value !== null,
-                        )
-                        .map(option => (
-                            <MenuItem key={option.value} value={option.value}>
-                                {option.label}
-                            </MenuItem>
-                        ))}
-                </Select>
+            <Box sx={styles.costDriver}>
+                <Tooltip title={costDriverLabel}>
+                    <Typography variant="body2" sx={styles.costDriverLabel}>
+                        {costDriverLabel}
+                    </Typography>
+                </Tooltip>
             </Box>
 
             <NumberInput
@@ -221,6 +182,7 @@ const CostItemRowComponent: FC<Props> = ({
                           line.unit_type_label,
                           line.conversion_factor,
                           line.invert_conversion_factor,
+                          driver === 'impact',
                       )
                     : formatMessage(MESSAGES.fixedCost)}
             </Typography>

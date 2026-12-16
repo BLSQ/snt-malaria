@@ -22,13 +22,15 @@ from .dataclasses import (
     BudgetOrgUnitItem,
     BudgetYearResult,
 )
+from .impact_driver import BudgetImpactDriver
 
 
 class BudgetCalculationService:
     """Compute scenario budget using internal population-driven formula.
 
     Implemented formula:
-    proportional lines: quantity = population * coverage * conversion_ratio * buffer
+    proportional lines: quantity = driver * coverage * conversion_ratio * buffer, where the driver is the
+                        population layer value or the impact metric predicted for the org unit's intervention mix
     fixed lines:        quantity = coverage (the yearly quantity) * buffer
     total_cost = quantity * unit_cost * (1 + inflation_rate)^(year - start_year)
 
@@ -63,7 +65,7 @@ class BudgetCalculationService:
             intervention_ids.add(assignment.intervention_id)
             org_unit_ids.add(assignment.org_unit_id)
 
-        population_cost_lines = list(
+        cost_lines = list(
             InterventionCostBreakdownLine.objects.filter(intervention_id__in=intervention_ids)
             .select_related("population_layer", "unit_type", "intervention")
             .order_by("intervention_id", "id")
@@ -73,7 +75,7 @@ class BudgetCalculationService:
         self.cost_line_by_id = {}
         self.category_label_by_cost_line_id = {}
         metric_type_ids = set()
-        for line in population_cost_lines:
+        for line in cost_lines:
             self.cost_lines_by_intervention_id[line.intervention_id].append(line)
             self.cost_line_by_id[line.id] = line
             self.category_label_by_cost_line_id[line.id] = str(line.get_category_display())
@@ -110,10 +112,25 @@ class BudgetCalculationService:
             if self.selected_org_unit_ids is None or assignment.org_unit_id in self.selected_org_unit_ids
         ]
         self.fixed_cost_share_by_intervention_id = self._fixed_cost_shares()
+        self.impact_driver = BudgetImpactDriver(
+            scenario, cost_lines, {assignment.intervention_id for assignment in self.costed_assignments}
+        )
 
         budget_settings = BudgetSettings.objects.filter(account=scenario.account).first()
         self.inflation_rate = Decimal(str(budget_settings.inflation_rate)) if budget_settings else Decimal("0")
         self.buffer = Decimal(str(budget_settings.buffer)) if budget_settings else Decimal("1.1")
+
+    def _driver_value(self, line, org_unit_id, year):
+        """The line's driver value, or None when its impact prediction is missing."""
+        if line.is_impact_driven:
+            return self.impact_driver.value(line, org_unit_id, year)
+        if line.population_layer_id is None:
+            return Decimal("0")
+        return self.population_by_key.get((org_unit_id, year, line.population_layer_id), Decimal("0"))
+
+    def impact_issues(self):
+        """The impact issues of the impact-driven cells costed so far."""
+        return self.impact_driver.issues()
 
     def _fixed_cost_candidates(self, rule_interventions):
         """Per intervention, the rule interventions eligible to cost its fixed lines, highest priority first.
@@ -212,6 +229,8 @@ class BudgetCalculationService:
             "invert_conversion_factor": False,
             "target_population": None,
             "target_population_layer_id": None,
+            "impact_metric": None,
+            "impact_age_group": None,
             "is_proportional": False,
             "yearly_value": Decimal("0"),
             "buffer": None,
@@ -230,6 +249,8 @@ class BudgetCalculationService:
         entry["invert_conversion_factor"] = cost_line.invert_conversion_factor
         entry["target_population"] = cost_line.population_layer.name if cost_line.population_layer else None
         entry["target_population_layer_id"] = cost_line.population_layer.id if cost_line.population_layer else None
+        entry["impact_metric"] = cost_line.impact_metric
+        entry["impact_age_group"] = cost_line.impact_age_group
         entry["is_proportional"] = cost_line.is_proportional
         entry["buffer"] = float(self._buffer_multiplier(cost_line.buffer))
 
@@ -328,7 +349,7 @@ class BudgetCalculationService:
             for line in self.cost_lines_by_intervention_id.get(intervention.id, []):
                 if not line.is_proportional:
                     continue
-                row = self._compute_population_cost_row(
+                row = self._compute_proportional_cost_row(
                     line, rule_intervention, assignment.org_unit_id, year, inflation_multiplier, grant_id
                 )
                 if row:
@@ -360,19 +381,18 @@ class BudgetCalculationService:
             return Decimal("0")
         return self._resolve("coverage", rule_intervention, line, year)
 
-    def _compute_population_cost_row(self, line, rule_intervention, org_unit_id, year, inflation_multiplier, grant_id):
+    def _compute_proportional_cost_row(
+        self, line, rule_intervention, org_unit_id, year, inflation_multiplier, grant_id
+    ):
         """
-        Calculate using population as quantity and the coverage as a ratio applied on this quantity.
+        Calculate using the driver (population or impact metric) as quantity and the coverage as a ratio applied on it.
         """
-        if line.population_layer_id is None:
-            return None
-
-        population = self.population_by_key.get((org_unit_id, year, line.population_layer_id), Decimal("0"))
-        if population <= 0:
-            return None
-
         coverage_ratio = self._coverage(rule_intervention, line, year) / Decimal("100")
         if coverage_ratio <= 0:
+            return None
+
+        driver_value = self._driver_value(line, org_unit_id, year)
+        if driver_value is None or driver_value <= 0:
             return None
 
         conversion_ratio = compute_conversion_ratio(
@@ -383,7 +403,7 @@ class BudgetCalculationService:
         buffer_multiplier = self._buffer_multiplier(self._resolve("buffer", rule_intervention, line, year))
         # The buffer is baked into the quantity (procurement over-ordering), so the
         # exposed quantity reflects what actually needs to be procured.
-        quantity = population * coverage_ratio * conversion_ratio * buffer_multiplier
+        quantity = driver_value * coverage_ratio * conversion_ratio * buffer_multiplier
         line_cost = self._compute_cost_(
             quantity, self._resolve("unit_cost", rule_intervention, line, year), inflation_multiplier
         )
@@ -396,7 +416,7 @@ class BudgetCalculationService:
             org_unit_id=org_unit_id,
             intervention_id=line.intervention_id,
             category=self.category_label_by_cost_line_id[line.id],
-            population=population,
+            population=driver_value,
             is_proportional=line.is_proportional,
             yearly_value=coverage_ratio,
             quantity=quantity,
@@ -471,6 +491,8 @@ class BudgetCalculationService:
                 invert_conversion_factor=bd["invert_conversion_factor"],
                 target_population=bd["target_population"],
                 target_population_layer_id=bd["target_population_layer_id"],
+                impact_metric=bd["impact_metric"],
+                impact_age_group=bd["impact_age_group"],
                 is_proportional=bd["is_proportional"],
                 yearly_value=bd["yearly_value"],
                 buffer=bd["buffer"],

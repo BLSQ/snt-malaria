@@ -15,6 +15,8 @@ const line = (
     intervention: 10,
     population_layer: null,
     population_layer_label: null,
+    impact_metric: null,
+    impact_age_group: null,
     is_proportional: true,
     conversion_factor: '1.8',
     invert_conversion_factor: false,

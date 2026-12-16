@@ -1,4 +1,5 @@
 from decimal import Decimal
+from functools import cached_property
 
 from django.db import transaction
 from rest_framework import serializers
@@ -8,6 +9,7 @@ from iaso.models.metric import MetricType
 from plugins.snt_malaria.models import Intervention, InterventionCostBreakdownLine, ScenarioRuleCostOverride
 from plugins.snt_malaria.models.cost_breakdown import MAX_COVERAGE_PERCENTAGE
 from plugins.snt_malaria.models.cost_unit_type import CostUnitType
+from plugins.snt_malaria.providers.impact import get_provider_for_account
 
 
 def _is_basis_changed(line, attrs):
@@ -69,6 +71,8 @@ class InterventionCostBreakdownLineWriteListSerializer(serializers.ListSerialize
                         "intervention",
                         "updated_by",
                         "population_layer",
+                        "impact_metric",
+                        "impact_age_group",
                         "is_proportional",
                         "conversion_factor",
                         "invert_conversion_factor",
@@ -114,6 +118,8 @@ class InterventionCostBreakdownLineSerializer(serializers.ModelSerializer):
             "intervention",
             "population_layer",
             "population_layer_label",
+            "impact_metric",
+            "impact_age_group",
             "is_proportional",
             "conversion_factor",
             "invert_conversion_factor",
@@ -148,6 +154,10 @@ class InterventionCostBreakdownLineWriteSerializer(serializers.ModelSerializer):
     population_layer = serializers.PrimaryKeyRelatedField(
         queryset=MetricType.objects.none(), required=False, allow_null=True
     )
+    impact_metric = serializers.ChoiceField(
+        choices=InterventionCostBreakdownLine.ImpactMetric.choices, required=False, allow_null=True
+    )
+    impact_age_group = serializers.CharField(max_length=40, required=False, allow_null=True)
     is_proportional = serializers.BooleanField(required=False, default=False)
     conversion_factor = serializers.DecimalField(
         max_digits=19, decimal_places=6, required=False, default=Decimal("1"), min_value=0
@@ -169,6 +179,8 @@ class InterventionCostBreakdownLineWriteSerializer(serializers.ModelSerializer):
             "category",
             "intervention",
             "population_layer",
+            "impact_metric",
+            "impact_age_group",
             "is_proportional",
             "conversion_factor",
             "invert_conversion_factor",
@@ -197,6 +209,69 @@ class InterventionCostBreakdownLineWriteSerializer(serializers.ModelSerializer):
         default = self.fields[field].default
         return None if default is empty else default
 
+    def _validate_driver(self, attrs):
+        if not self._current_value(attrs, "is_proportional"):
+            attrs.update(population_layer=None, impact_metric=None, impact_age_group=None)
+            return
+        if attrs.get("impact_metric") and "population_layer" not in attrs:
+            attrs["population_layer"] = None
+        elif attrs.get("population_layer") and "impact_metric" not in attrs:
+            attrs["impact_metric"] = None
+
+        population_layer = self._current_value(attrs, "population_layer")
+        impact_metric = self._current_value(attrs, "impact_metric")
+        if population_layer and impact_metric:
+            raise serializers.ValidationError(
+                {"impact_metric": "A cost item is driven by either a target population or an impact metric."}
+            )
+        if not population_layer and not impact_metric:
+            raise serializers.ValidationError(
+                {"population_layer": "A target population or an impact metric is required for proportional cost items."}
+            )
+        if not impact_metric:
+            attrs["impact_age_group"] = None
+        elif self._is_impact_driver_changed(attrs):
+            self._validate_impact_driver(impact_metric, self._current_value(attrs, "impact_age_group"))
+
+    def _is_impact_driver_changed(self, attrs):
+        if not isinstance(self.instance, InterventionCostBreakdownLine):
+            return True
+        return any(
+            field in attrs and attrs[field] != getattr(self.instance, field)
+            for field in ("is_proportional", "impact_metric", "impact_age_group")
+        )
+
+    def _validate_impact_driver(self, impact_metric, impact_age_group):
+        if not impact_age_group:
+            raise serializers.ValidationError(
+                {"impact_age_group": "An age group is required for cost items driven by an impact metric."}
+            )
+        provider = self._impact_provider
+        if provider is None:
+            raise serializers.ValidationError(
+                {"impact_metric": "No impact data provider is configured for this account."}
+            )
+        if impact_metric not in self._impact_countable_metrics:
+            raise serializers.ValidationError(
+                {"impact_metric": "The impact data provider does not produce this metric."}
+            )
+        if impact_age_group not in self._impact_age_groups:
+            raise serializers.ValidationError(
+                {"impact_age_group": "The impact data provider does not have this age group."}
+            )
+
+    @cached_property
+    def _impact_provider(self):
+        return get_provider_for_account(self.context["request"].user.iaso_profile.account)
+
+    @cached_property
+    def _impact_countable_metrics(self):
+        return set(self._impact_provider.get_meta().countable_metrics)
+
+    @cached_property
+    def _impact_age_groups(self):
+        return set(self._impact_provider.get_age_groups())
+
     def validate(self, attrs):
         attrs = super().validate(attrs)
         if (
@@ -204,14 +279,7 @@ class InterventionCostBreakdownLineWriteSerializer(serializers.ModelSerializer):
             and self._current_value(attrs, "conversion_factor") == 0
         ):
             raise serializers.ValidationError({"conversion_factor": "The conversion factor cannot be 0 when inverted."})
-        if self._current_value(attrs, "is_proportional"):
-            if not self._current_value(attrs, "population_layer"):
-                raise serializers.ValidationError(
-                    {"population_layer": "A target population is required for proportional cost items."}
-                )
-        else:
-            # Absolute / fixed cost: a population layer is meaningless, so drop it silently.
-            attrs["population_layer"] = None
+        self._validate_driver(attrs)
         is_existing_line = isinstance(self.instance, InterventionCostBreakdownLine)
         if "coverage" not in attrs and (not is_existing_line or _is_basis_changed(self.instance, attrs)):
             attrs["coverage"] = InterventionCostBreakdownLine.default_coverage(

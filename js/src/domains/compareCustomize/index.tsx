@@ -249,6 +249,17 @@ export const CompareCustomize: FC = () => {
         orgUnitIds: appliedOrgUnitIds,
     });
 
+    const budgetIssueKinds = useMemo(
+        () =>
+            new Set(
+                [...budgetsByScenarioId.values()].flatMap(
+                    budget =>
+                        budget?.impact_issues.map(issue => issue.kind) ?? [],
+                ),
+            ),
+        [budgetsByScenarioId],
+    );
+
     const scenarioNumericIds = useMemo(
         () => displayScenarios.map(s => s.id),
         [displayScenarios],
@@ -375,6 +386,7 @@ export const CompareCustomize: FC = () => {
                                         interventionsWithoutImpactRef={
                                             interventionsWithoutImpactRef
                                         }
+                                        budgetIssueKinds={budgetIssueKinds}
                                     />
                                 </ConfigurationPanel>
                             </PaperFullHeight>

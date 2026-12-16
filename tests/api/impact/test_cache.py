@@ -1,5 +1,5 @@
 from datetime import timedelta
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from django.core.cache import cache
 from django.test import override_settings
@@ -91,13 +91,22 @@ class ImpactCacheKeyTestCase(SNTMalariaTestCase):
 
         self.assertEqual(impact_cache._build_key(other_scenario.id, "under5", 2025, 2027), other_key_before)
 
-    def test_cached_response_not_served_after_invalidation(self):
-        impact_cache.set(self.scenario.id, "under5", 2025, 2027, None, {"data": 1}, 60)
-        self.assertEqual(impact_cache.get(self.scenario.id, "under5", 2025, 2027), {"data": 1})
+    @patch("plugins.snt_malaria.api.impact.serializers.ScenarioImpactSerializer")
+    @patch("plugins.snt_malaria.services.impact.ImpactService")
+    def test_cached_response_not_served_after_invalidation(self, mock_service, mock_serializer):
+        mock_serializer.return_value.data = {"data": 1}
+
+        def get_impact():
+            return impact_cache.get_or_compute_scenario_impact(Mock(), self.scenario, "under5", 2025, 2027)
+
+        self.assertEqual(get_impact(), {"data": 1})
+        get_impact()
+        self.assertEqual(mock_service.call_count, 1)
 
         impact_cache.invalidate_account(self.account.id)
+        get_impact()
 
-        self.assertIsNone(impact_cache.get(self.scenario.id, "under5", 2025, 2027))
+        self.assertEqual(mock_service.call_count, 2)
 
 
 @override_settings(CACHES=LOCMEM_CACHES)

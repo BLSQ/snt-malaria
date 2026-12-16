@@ -11,11 +11,11 @@ from plugins.snt_malaria.providers.impact.base import (
     OrgUnitRef,
 )
 from plugins.snt_malaria.services.impact import (
+    ImpactIssue,
+    ImpactIssueKind,
     ImpactService,
     InterventionRef,
-    InterventionWithoutImpactRef,
     OrgUnitImpactMetrics,
-    UnmatchedInterventionMix,
     _aggregate_metrics,
 )
 from plugins.snt_malaria.tests.common_base import SNTMalariaTestCase
@@ -281,6 +281,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         mock_provider = Mock()
         mock_provider.supports_bulk = supports_bulk
         mock_provider.is_known_impact_ref.side_effect = lambda impact_ref: impact_ref in {"smc", "iptp"}
+        mock_provider.get_year_range.return_value = (2025, 2027)
 
         w = warnings or MatchWarnings()
 
@@ -362,10 +363,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         self.assertAlmostEqual(agg[self.district3.id].prevalence_rate.value, 519 / 6100)
         self.assertEqual(agg[self.district3.id].direct_deaths.value, 13.0)
 
-        # -- warnings should be empty in the happy path --
-        self.assertEqual(result.org_units_not_found, [])
-        self.assertEqual(result.unmatched_intervention_mixes, [])
-        self.assertEqual(result.interventions_without_impact_ref, [])
+        self.assertEqual(result.issues, [])
 
     def test_service_calls_match_impact_bulk(self):
         """Test that the service calls match_impact_bulk with correct grouping and produces correct outcomes."""
@@ -476,18 +474,31 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         service = ImpactService(provider=mock_provider)
         result = service.get_scenario_impact(self.scenario, age_group="under5", year_from=2025, year_to=2027)
 
-        self.assertEqual(result.org_units_not_found, [OrgUnitRef(id=self.district1.id, name=self.district1.name)])
+        self.assertEqual(
+            result.issues,
+            [
+                ImpactIssue(
+                    kind=ImpactIssueKind.ORG_UNITS_NOT_FOUND,
+                    org_units=[OrgUnitRef(id=self.district1.id, name=self.district1.name)],
+                )
+            ],
+        )
+
+    def _issues_of_kind(self, result, kind):
+        return [issue for issue in result.issues if issue.kind == kind]
 
     def _expected_unmatched_mixes(self):
         return [
-            UnmatchedInterventionMix(
+            ImpactIssue(
+                kind=ImpactIssueKind.UNMATCHED_INTERVENTION_MIX,
                 interventions=[
                     InterventionRef(id=self.intervention2.id, name="IPTp"),
                     InterventionRef(id=self.intervention1.id, name="SMC"),
                 ],
                 org_units=[OrgUnitRef(id=self.district3.id, name="District 3")],
             ),
-            UnmatchedInterventionMix(
+            ImpactIssue(
+                kind=ImpactIssueKind.UNMATCHED_INTERVENTION_MIX,
                 interventions=[InterventionRef(id=self.intervention1.id, name="SMC")],
                 org_units=[OrgUnitRef(id=self.district2.id, name="District 2")],
             ),
@@ -508,7 +519,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         service = ImpactService(provider=mock_provider)
         result = service.get_scenario_impact(self.scenario, age_group="under5", year_from=2025, year_to=2027)
 
-        self.assertEqual(result.unmatched_intervention_mixes, self._expected_unmatched_mixes())
+        self.assertEqual(result.issues, self._expected_unmatched_mixes())
 
     def test_unmatched_org_units_are_grouped_by_intervention_mix_individual(self):
         mock_provider = self._make_provider_mock(supports_bulk=False)
@@ -519,7 +530,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         service = ImpactService(provider=mock_provider)
         result = service.get_scenario_impact(self.scenario, age_group="under5", year_from=2025, year_to=2027)
 
-        self.assertEqual(result.unmatched_intervention_mixes, self._expected_unmatched_mixes())
+        self.assertEqual(result.issues, self._expected_unmatched_mixes())
 
     def test_unmatched_mixes_are_ordered_by_number_of_org_units(self):
         mock_provider = self._make_provider_mock(supports_bulk=False)
@@ -533,7 +544,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         result = service.get_scenario_impact(self.scenario, age_group="under5", year_from=2025, year_to=2027)
 
         self.assertEqual(
-            [[ou.id for ou in mix.org_units] for mix in result.unmatched_intervention_mixes],
+            [[ou.id for ou in issue.org_units] for issue in result.issues],
             [[self.district1.id, self.district2.id], [self.district3.id]],
         )
 
@@ -547,8 +558,8 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         service = ImpactService(provider=mock_provider)
         result = service.get_scenario_impact(self.scenario, age_group="under5", year_from=2025, year_to=2027)
 
-        not_found_ids = {ou.id for ou in result.org_units_not_found}
-        self.assertIn(self.district3.id, not_found_ids)
+        [not_found] = self._issues_of_kind(result, ImpactIssueKind.ORG_UNITS_NOT_FOUND)
+        self.assertIn(self.district3.id, {ou.id for ou in not_found.org_units})
 
     def test_interventions_without_usable_impact_ref_are_left_out_of_the_mix(self):
         """Interventions with an empty or unknown impact_ref are not sent to the provider and are reported."""
@@ -585,14 +596,16 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
             ]
         )
         self.assertEqual(
-            result.interventions_without_impact_ref,
+            result.issues,
             [
-                InterventionWithoutImpactRef(
-                    intervention=InterventionRef(id=unknown_ref.id, name="LSM"),
+                ImpactIssue(
+                    kind=ImpactIssueKind.INTERVENTION_WITHOUT_IMPACT_REF,
+                    interventions=[InterventionRef(id=unknown_ref.id, name="LSM")],
                     org_units=[OrgUnitRef(id=self.district2.id, name="District 2")],
                 ),
-                InterventionWithoutImpactRef(
-                    intervention=InterventionRef(id=no_ref.id, name="PMC"),
+                ImpactIssue(
+                    kind=ImpactIssueKind.INTERVENTION_WITHOUT_IMPACT_REF,
+                    interventions=[InterventionRef(id=no_ref.id, name="PMC")],
                     org_units=[
                         OrgUnitRef(id=self.district1.id, name="District 1"),
                         OrgUnitRef(id=self.district3.id, name="District 3"),
@@ -624,9 +637,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
             year_from=2025,
             year_to=2027,
         )
-        self.assertEqual(
-            [entry.intervention.id for entry in result.interventions_without_impact_ref], [self.intervention1.id]
-        )
+        self.assertEqual([issue.interventions[0].id for issue in result.issues], [self.intervention1.id])
 
     def test_provider_is_asked_once_per_distinct_impact_ref(self):
         mock_provider = self._make_provider_mock(supports_bulk=True)
@@ -654,9 +665,10 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         result = service.get_scenario_impact(self.scenario, age_group="under5", year_from=2025, year_to=2027)
 
         self.assertEqual(
-            result.unmatched_intervention_mixes,
+            self._issues_of_kind(result, ImpactIssueKind.UNMATCHED_INTERVENTION_MIX),
             [
-                UnmatchedInterventionMix(
+                ImpactIssue(
+                    kind=ImpactIssueKind.UNMATCHED_INTERVENTION_MIX,
                     interventions=[InterventionRef(id=self.intervention2.id, name="IPTp")],
                     org_units=[OrgUnitRef(id=self.district3.id, name="District 3")],
                 ),
@@ -678,6 +690,38 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
         service = ImpactService(provider=mock_provider)
         result = service.get_scenario_impact(self.scenario, age_group="under5", year_from=2025, year_to=2027)
 
+        self.assertEqual([issue.interventions[0].name for issue in result.issues], ["Dual AI (Routine)"])
+
+    def test_scenario_years_outside_the_provider_range_are_reported_with_the_covered_years(self):
+        mock_provider = self._make_provider_mock(supports_bulk=True)
+        mock_provider.get_year_range.return_value = (2020, 2025)
+
+        result = ImpactService(provider=mock_provider).get_scenario_impact(self.scenario, age_group="under5")
+
         self.assertEqual(
-            [entry.intervention.name for entry in result.interventions_without_impact_ref], ["Dual AI (Routine)"]
+            result.issues,
+            [ImpactIssue(kind=ImpactIssueKind.YEARS_NOT_COVERED, min_year=2020, max_year=2025)],
+        )
+
+    def test_only_requested_scenario_years_are_checked_against_the_provider_range(self):
+        mock_provider = self._make_provider_mock(supports_bulk=True)
+        mock_provider.get_year_range.return_value = (2020, 2025)
+
+        result = ImpactService(provider=mock_provider).get_scenario_impact(
+            self.scenario, age_group="under5", year_from=2020, year_to=2025
+        )
+
+        self.assertEqual(result.issues, [])
+
+    def test_a_provider_without_data_covers_no_years(self):
+        mock_provider = self._make_provider_mock(supports_bulk=True)
+        mock_provider.get_year_range.return_value = (None, None)
+
+        result = ImpactService(provider=mock_provider).get_scenario_impact(
+            self.scenario, age_group="under5", year_from=2026, year_to=2030
+        )
+
+        self.assertEqual(
+            result.issues,
+            [ImpactIssue(kind=ImpactIssueKind.YEARS_NOT_COVERED, min_year=None, max_year=None)],
         )

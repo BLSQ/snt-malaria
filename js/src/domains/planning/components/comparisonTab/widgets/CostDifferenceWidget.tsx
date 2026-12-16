@@ -24,6 +24,7 @@ import { useAutoYAxisWidth } from '../../../../../components/useAutoYAxisWidth';
 import { WidgetCard } from '../../../../../components/WidgetCard';
 import { MESSAGES } from '../../../../messages';
 import { useScenarioComparisonContext } from '../../../contexts/ScenarioComparisonContext';
+import { useComparisonBudgetIssuesWarning } from '../../../hooks/useBudgetIssuesWarning';
 import {
     getSlotInterventionCosts,
     mergeInterventionCostDeltas,
@@ -104,6 +105,7 @@ const LollipopBar: FC = (props: any) => {
 
 export const CostDifferenceWidget: FC = () => {
     const { formatMessage } = useSafeIntl();
+    const budgetIssuesWarning = useComparisonBudgetIssuesWarning();
     const { axisColor, gridProps, axisProps } = useChartTheme();
     const { slots, budgetsBySlotKey, isBudgetLoading, currency, orgUnitIds } =
         useScenarioComparisonContext();
@@ -186,6 +188,7 @@ export const CostDifferenceWidget: FC = () => {
     return (
         <WidgetCard
             title={formatMessage(MESSAGES.comparisonCostDifferenceTitle)}
+            warning={budgetIssuesWarning}
             icon={CompareArrowsOutlinedIcon}
             isLoading={isBudgetLoading}
             actions={hasData ? legend : undefined}

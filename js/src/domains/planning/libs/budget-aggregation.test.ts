@@ -25,6 +25,8 @@ const makeCostLine = (
     invert_conversion_factor: false,
     target_population: null,
     target_population_layer_id: null,
+    impact_metric: null,
+    impact_age_group: null,
     population: 0,
     is_proportional: false,
     yearly_value: 0,
@@ -211,6 +213,42 @@ describe('mergeBudgets', () => {
         const layer20 = lines.find(l => l.target_population_layer_id === 20);
         expect(layer10?.total_cost).toBe(125);
         expect(layer20?.total_cost).toBe(40);
+    });
+
+    it('keeps distinct impact metrics separate when merging across years', () => {
+        const merged = mergeBudgets(
+            [2026, 2027].map(year =>
+                makeBudget({
+                    year,
+                    interventions: [
+                        makeIntervention({
+                            id: 1,
+                            cost_breakdown: [
+                                makeCostLine({
+                                    impact_metric: 'number_uncomplicated_cases',
+                                    impact_age_group: '0-100',
+                                    total_cost: 100,
+                                }),
+                                makeCostLine({
+                                    impact_metric: 'number_severe_cases',
+                                    impact_age_group: '0-100',
+                                    total_cost: 40,
+                                }),
+                            ],
+                        }),
+                    ],
+                }),
+            ),
+        );
+        const lines = merged.interventions[0].cost_breakdown ?? [];
+        const uncomplicated = lines.find(
+            l => l.impact_metric === 'number_uncomplicated_cases',
+        );
+        const severe = lines.find(
+            l => l.impact_metric === 'number_severe_cases',
+        );
+        expect(uncomplicated?.total_cost).toBe(200);
+        expect(severe?.total_cost).toBe(80);
     });
 
     it('feeds the standard per-slot aggregators a budget equivalent to summing each year', () => {

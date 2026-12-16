@@ -24,6 +24,7 @@ import { useAutoYAxisWidth } from '../../../../components/useAutoYAxisWidth';
 import { WidgetCard } from '../../../../components/WidgetCard';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
+import { useBudgetIssuesWarning } from '../../hooks/useBudgetIssuesWarning';
 import { useGetBudgetByGrant } from '../../hooks/useGetBudgetByGrant';
 import { formatBigNumber } from '../../libs/cost-utils';
 import { BudgetBarShape, BudgetChartDatum } from './BudgetBarShape';
@@ -38,6 +39,7 @@ const styles = {
 
 export const BudgetSummary: FC = () => {
     const { formatMessage } = useSafeIntl();
+    const budgetIssuesWarning = useBudgetIssuesWarning();
     const theme = useTheme();
     const { gridProps, axisProps } = useChartTheme();
     const { scenarioId, currency } = usePlanningContext();
@@ -104,6 +106,7 @@ export const BudgetSummary: FC = () => {
     return (
         <WidgetCard
             title={formatMessage(MESSAGES.summaryTotalCostTitle)}
+            warning={budgetIssuesWarning}
             icon={AccountBalanceOutlined}
             isLoading={isLoading}
             bodySx={{ display: 'flex', flexDirection: 'column', gap: 2 }}

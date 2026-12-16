@@ -23,6 +23,8 @@ class BudgetBreakdownItem(BudgetBaseModel):
     invert_conversion_factor: Optional[bool] = False
     target_population: Optional[str] = None
     target_population_layer_id: Optional[int] = None
+    impact_metric: Optional[str] = None
+    impact_age_group: Optional[str] = None
     is_proportional: bool = False
     # Coverage ratio for population-based lines; the yearly quantity for fixed lines.
     yearly_value: Decimal = Decimal("0.0")

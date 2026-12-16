@@ -59,6 +59,7 @@ const makeBudget = (results: Budget[]): BudgetCalculationResponse => ({
     scenario: 1,
     results,
     fixed_costs_prorated: false,
+    impact_issues: [],
 });
 
 describe('buildYearlyMetricChartData', () => {

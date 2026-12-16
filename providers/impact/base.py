@@ -6,7 +6,10 @@ from dataclasses import dataclass, field
 from django.utils.translation import gettext_lazy as _
 
 from iaso.models import OrgUnit
-from plugins.snt_malaria.models import Intervention
+from plugins.snt_malaria.models import Intervention, InterventionCostBreakdownLine
+
+
+ImpactMetric = InterventionCostBreakdownLine.ImpactMetric
 
 
 INCIDENCE_POPULATION_UNIT = 1000
@@ -36,6 +39,7 @@ class ImpactProviderMeta:
     provider_key: str
     metric_annotations: dict[str, str] = field(default_factory=dict)
     version: str | None = None
+    countable_metrics: tuple[str, ...] = tuple(ImpactMetric.values)
 
 
 @dataclass

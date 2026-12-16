@@ -26,6 +26,7 @@ class BudgetViewSet(viewsets.ViewSet):
                 "scenario": scenario.id,
                 "results": [year_result.model_dump(mode="json") for year_result in results],
                 "fixed_costs_prorated": service.prorates_fixed_costs,
+                "impact_issues": service.impact_issues(),
             },
             status=status.HTTP_200_OK,
         )

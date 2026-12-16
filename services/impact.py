@@ -1,6 +1,7 @@
 from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Optional
 
 from iaso.models import OrgUnit
@@ -81,20 +82,29 @@ class InterventionRef:
         return cls(id=intervention.id, name=intervention.short_name or intervention.name)
 
 
+class ImpactIssueKind(str, Enum):
+    YEARS_NOT_COVERED = "years_not_covered"
+    ORG_UNITS_NOT_FOUND = "org_units_not_found"
+    UNMATCHED_INTERVENTION_MIX = "unmatched_intervention_mix"
+    INTERVENTION_WITHOUT_IMPACT_REF = "intervention_without_impact_ref"
+
+
 @dataclass
-class InterventionWithoutImpactRef:
-    """An assigned intervention left out of impact matching, with the org units it is assigned to."""
+class ImpactIssue:
+    """A problem with a scenario's impact. The fields set depend on the kind:
 
-    intervention: InterventionRef
-    org_units: list[OrgUnitRef] = field(default_factory=list)
+    - org_units_not_found: org_units the provider does not know.
+    - unmatched_intervention_mix: the interventions of a mix the provider has no data for, and its org_units.
+    - intervention_without_impact_ref: the intervention left out of the mix, and the org_units it is assigned to.
+    - years_not_covered: the years the provider covers, min_year to max_year (both None when it has no data), when
+      some requested years fall outside them.
+    """
 
-
-@dataclass
-class UnmatchedInterventionMix:
-    """An intervention mix the provider has no data for, with the org units it is assigned to."""
-
-    interventions: list[InterventionRef]
-    org_units: list[OrgUnitRef] = field(default_factory=list)
+    kind: ImpactIssueKind
+    org_units: Optional[list[OrgUnitRef]] = None
+    interventions: Optional[list[InterventionRef]] = None
+    min_year: Optional[int] = None
+    max_year: Optional[int] = None
 
 
 @dataclass
@@ -104,9 +114,7 @@ class ScenarioImpactMetrics(ImpactMetrics):
     scenario_id: int = 0
     by_year: list[YearImpactMetrics] = field(default_factory=list)
     org_units: list[OrgUnitImpactMetrics] = field(default_factory=list)
-    org_units_not_found: list[OrgUnitRef] = field(default_factory=list)
-    unmatched_intervention_mixes: list[UnmatchedInterventionMix] = field(default_factory=list)
-    interventions_without_impact_ref: list[InterventionWithoutImpactRef] = field(default_factory=list)
+    issues: list[ImpactIssue] = field(default_factory=list)
 
 
 def _aggregate_metrics(metrics: list[OrgUnitImpactMetrics]) -> ImpactMetrics:
@@ -173,19 +181,29 @@ class ImpactService:
         self,
         scenario: Scenario,
         age_group: str,
-        year_from: Optional[str] = None,
-        year_to: Optional[str] = None,
+        year_from: Optional[int] = None,
+        year_to: Optional[int] = None,
         org_unit_ids: Optional[list[int]] = None,
     ) -> ScenarioImpactMetrics:
         """Return the impact result for a scenario, restricted to `org_unit_ids` when given."""
         org_unit_interventions = self._get_org_unit_interventions(scenario, org_unit_ids)
-        matchable_interventions, interventions_without_impact_ref = self._split_by_impact_ref(org_unit_interventions)
-        year_data, org_units_not_found, unmatched_mixes = self._collect_metrics(
-            matchable_interventions, age_group, year_from, year_to
-        )
-        return self._build_response(
-            scenario, year_data, org_units_not_found, unmatched_mixes, interventions_without_impact_ref
-        )
+        matchable_interventions, left_out_issues = self._split_by_impact_ref(org_unit_interventions)
+        year_data, match_issues = self._collect_metrics(matchable_interventions, age_group, year_from, year_to)
+        issues = [*match_issues, *left_out_issues, *self._years_not_covered_issues(scenario, year_from, year_to)]
+        return self._build_response(scenario, year_data, issues)
+
+    def _years_not_covered_issues(
+        self, scenario: Scenario, year_from: Optional[int], year_to: Optional[int]
+    ) -> list[ImpactIssue]:
+        """An issue when some scenario years within `year_from`..`year_to` fall outside the provider's years."""
+        first_year = scenario.start_year if year_from is None else max(year_from, scenario.start_year)
+        last_year = scenario.end_year if year_to is None else min(year_to, scenario.end_year)
+        min_year, max_year = self._provider.get_year_range()
+        if min_year is not None and max_year is not None and min_year <= first_year and last_year <= max_year:
+            return []
+        if min_year is None or max_year is None:
+            min_year = max_year = None
+        return [ImpactIssue(kind=ImpactIssueKind.YEARS_NOT_COVERED, min_year=min_year, max_year=max_year)]
 
     @staticmethod
     def _get_org_unit_interventions(
@@ -207,7 +225,7 @@ class ImpactService:
     def _split_by_impact_ref(
         self,
         org_unit_interventions: dict[OrgUnit, list[Intervention]],
-    ) -> tuple[dict[OrgUnit, list[Intervention]], list[InterventionWithoutImpactRef]]:
+    ) -> tuple[dict[OrgUnit, list[Intervention]], list[ImpactIssue]]:
         """Separate interventions the provider can match from those with an empty or unknown impact_ref.
 
         Org units keep their entry even when none of their interventions can be matched, so they are
@@ -224,34 +242,38 @@ class ImpactService:
             return is_known_by_ref[impact_ref]
 
         matchable: dict[OrgUnit, list[Intervention]] = {}
-        left_out: dict[int, InterventionWithoutImpactRef] = {}
+        left_out: dict[int, ImpactIssue] = {}
         for org_unit, interventions in org_unit_interventions.items():
             matchable[org_unit] = []
             for intervention in interventions:
                 if has_usable_impact_ref(intervention):
                     matchable[org_unit].append(intervention)
                     continue
-                entry = left_out.setdefault(
+                issue = left_out.setdefault(
                     intervention.id,
-                    InterventionWithoutImpactRef(intervention=InterventionRef.from_intervention(intervention)),
+                    ImpactIssue(
+                        kind=ImpactIssueKind.INTERVENTION_WITHOUT_IMPACT_REF,
+                        interventions=[InterventionRef.from_intervention(intervention)],
+                        org_units=[],
+                    ),
                 )
-                entry.org_units.append(OrgUnitRef(id=org_unit.id, name=org_unit.name))
+                issue.org_units.append(OrgUnitRef(id=org_unit.id, name=org_unit.name))
 
-        for entry in left_out.values():
-            entry.org_units.sort(key=lambda ou: ou.name)
-        return matchable, sorted(left_out.values(), key=lambda entry: entry.intervention.name)
+        for issue in left_out.values():
+            issue.org_units.sort(key=lambda ou: ou.name)
+        return matchable, sorted(left_out.values(), key=lambda issue: issue.interventions[0].name)
 
     def _collect_metrics(
         self,
         org_unit_interventions: dict[OrgUnit, list[Intervention]],
         age_group: str,
-        year_from: Optional[str],
-        year_to: Optional[str],
-    ) -> tuple[dict[int, list[OrgUnitImpactMetrics]], list[OrgUnitRef], list[UnmatchedInterventionMix]]:
+        year_from: Optional[int],
+        year_to: Optional[int],
+    ) -> tuple[dict[int, list[OrgUnitImpactMetrics]], list[ImpactIssue]]:
         ou_by_id: dict[int, OrgUnit] = {ou.id: ou for ou in org_unit_interventions}
         year_data: dict[int, list[OrgUnitImpactMetrics]] = defaultdict(list)
         org_units_not_found: list[OrgUnitRef] = []
-        unmatched_mixes: dict[frozenset[int], UnmatchedInterventionMix] = {}
+        unmatched_mixes: dict[frozenset[int], ImpactIssue] = {}
 
         for interventions, results, warnings in self._match_by_mix(
             org_unit_interventions, age_group, year_from, year_to
@@ -260,10 +282,12 @@ class ImpactService:
             if interventions and warnings.org_units_with_unmatched_interventions:
                 mix = unmatched_mixes.setdefault(
                     frozenset(i.id for i in interventions),
-                    UnmatchedInterventionMix(
+                    ImpactIssue(
+                        kind=ImpactIssueKind.UNMATCHED_INTERVENTION_MIX,
                         interventions=sorted(
                             (InterventionRef.from_intervention(i) for i in interventions), key=lambda i: i.name
-                        )
+                        ),
+                        org_units=[],
                     ),
                 )
                 mix.org_units.extend(warnings.org_units_with_unmatched_interventions)
@@ -273,14 +297,23 @@ class ImpactService:
                 for result in impact_results:
                     year_data[result.year].append(OrgUnitImpactMetrics.from_impact_result(result, org_unit))
 
-        return dict(year_data), org_units_not_found, list(unmatched_mixes.values())
+        issues = []
+        if org_units_not_found:
+            issues.append(
+                ImpactIssue(
+                    kind=ImpactIssueKind.ORG_UNITS_NOT_FOUND,
+                    org_units=self._deduplicate_org_units(org_units_not_found),
+                )
+            )
+        issues.extend(self._sort_unmatched_mixes(list(unmatched_mixes.values())))
+        return dict(year_data), issues
 
     def _match_by_mix(
         self,
         org_unit_interventions: dict[OrgUnit, list[Intervention]],
         age_group: str,
-        year_from: Optional[str],
-        year_to: Optional[str],
+        year_from: Optional[int],
+        year_to: Optional[int],
     ) -> Iterator[tuple[list[Intervention], dict[int, list[ImpactResult]], MatchWarnings]]:
         """Yield one provider match per intervention mix, batched when the provider supports it."""
         if not self._provider.supports_bulk:
@@ -344,7 +377,7 @@ class ImpactService:
                 seen[ou.id] = ou
         return sorted(seen.values(), key=lambda ou: ou.name)
 
-    def _sort_unmatched_mixes(self, unmatched_mixes: list[UnmatchedInterventionMix]) -> list[UnmatchedInterventionMix]:
+    def _sort_unmatched_mixes(self, unmatched_mixes: list[ImpactIssue]) -> list[ImpactIssue]:
         """Deduplicate each mix's org units and order mixes by number of org units, largest first."""
         for mix in unmatched_mixes:
             mix.org_units = self._deduplicate_org_units(mix.org_units)
@@ -357,9 +390,7 @@ class ImpactService:
         self,
         scenario: Scenario,
         year_data: dict[int, list[OrgUnitImpactMetrics]],
-        org_units_not_found: list[OrgUnitRef],
-        unmatched_mixes: list[UnmatchedInterventionMix],
-        interventions_without_impact_ref: list[InterventionWithoutImpactRef],
+        issues: list[ImpactIssue],
     ) -> ScenarioImpactMetrics:
         by_year = []
         all_metrics: list[OrgUnitImpactMetrics] = []
@@ -384,8 +415,6 @@ class ImpactService:
             scenario_id=scenario.id,
             by_year=by_year,
             org_units=self._aggregate_org_units(year_data),
-            org_units_not_found=self._deduplicate_org_units(org_units_not_found),
-            unmatched_intervention_mixes=self._sort_unmatched_mixes(unmatched_mixes),
-            interventions_without_impact_ref=interventions_without_impact_ref,
+            issues=issues,
             **{f.name: getattr(overall, f.name) for f in ImpactMetrics.__dataclass_fields__.values()},
         )

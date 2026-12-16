@@ -4,22 +4,33 @@ import Box from '@mui/material/Box/Box';
 import { useSafeIntl } from 'bluesquare-components';
 import { OrgUnit } from 'Iaso/domains/orgUnits/types/orgUnit';
 import { SxStyles } from 'Iaso/types/general';
+import { hoverCardSpacing } from '../../../../components/hoverCard/hoverCardSpacing';
 import { HoverCardValue } from '../../../../components/hoverCard/HoverCardValue';
 import { Map as SNTMap } from '../../../../components/Map';
 import { WidgetCard } from '../../../../components/WidgetCard';
 import { MESSAGES } from '../../../messages';
 import { usePlanningContext } from '../../contexts/PlanningContext';
+import {
+    useAffectedBudgetIssues,
+    useBudgetIssuesWarning,
+} from '../../hooks/useBudgetIssuesWarning';
 import { aggregateOrgUnitCosts } from '../../libs/budget-aggregation';
 import { defaultLegend, severityColorRange } from '../../libs/color-utils';
 import { formatBigNumber, withCurrency } from '../../libs/cost-utils';
 import { getColorForShape } from '../../libs/map-utils';
 import { BudgetOrgUnit } from '../../types/budget';
+import { ImpactIssuesDistrictStatus } from './ImpactIssuesDistrictStatus';
 
 const styles = {
     mapBody: {
         flex: 1,
         minHeight: 0,
         width: '100%',
+    },
+    tooltipBody: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: hoverCardSpacing.section,
     },
 } satisfies SxStyles;
 
@@ -28,6 +39,9 @@ export const CostPerDistrictSummary: FC = () => {
     const { budgets, orgUnits, currency } = usePlanningContext();
     const [selectedInterventionId, setSelectedInterventionId] =
         useState<number>(0);
+    const issuesInterventionId = selectedInterventionId || undefined;
+    const budgetIssuesWarning = useBudgetIssuesWarning(issuesInterventionId);
+    const affectedBudgetIssues = useAffectedBudgetIssues(issuesInterventionId);
 
     const orgUnitIds = useMemo(
         () => new Set(orgUnits.map(ou => ou.id)),
@@ -113,11 +127,17 @@ export const CostPerDistrictSummary: FC = () => {
             const cost = ouc ? Math.max(getActiveCost(ouc), 0) : 0;
             const amount = formatNumber(cost, { maximumFractionDigits: 0 });
             return (
-                <HoverCardValue
-                    caption={selectedInterventionLabel ?? ''}
-                    value={withCurrency(amount, currency)}
-                    color={getOrgUnitMapMisc(orgUnit.id).color}
-                />
+                <Box sx={styles.tooltipBody}>
+                    <ImpactIssuesDistrictStatus
+                        affectedIssues={affectedBudgetIssues}
+                        orgUnitId={orgUnit.id}
+                    />
+                    <HoverCardValue
+                        caption={selectedInterventionLabel ?? ''}
+                        value={withCurrency(amount, currency)}
+                        color={getOrgUnitMapMisc(orgUnit.id).color}
+                    />
+                </Box>
             );
         },
         [
@@ -127,12 +147,14 @@ export const CostPerDistrictSummary: FC = () => {
             selectedInterventionLabel,
             currency,
             getOrgUnitMapMisc,
+            affectedBudgetIssues,
         ],
     );
 
     return (
         <WidgetCard
             title={formatMessage(MESSAGES.costPerDistrictTitle)}
+            warning={budgetIssuesWarning}
             icon={MapOutlined}
             dropdown={
                 interventionOptions.length > 1

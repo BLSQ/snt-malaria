@@ -1,6 +1,4 @@
 import React, { FC, useCallback, useMemo, useState } from 'react';
-import GroupsIcon from '@mui/icons-material/Groups';
-import NumbersIcon from '@mui/icons-material/Numbers';
 import Alert from '@mui/material/Alert/Alert';
 import Box from '@mui/material/Box/Box';
 import ToggleButton from '@mui/material/ToggleButton/ToggleButton';
@@ -10,9 +8,13 @@ import { ConfirmCancelModal, useSafeIntl } from 'bluesquare-components';
 import InputComponent from 'Iaso/components/forms/InputComponent';
 import { SxStyles } from 'Iaso/types/general';
 import { useInterventionContext } from '../../../interventions/contexts/InterventionContext';
+import { useImpactCostDriverOptions } from '../../../interventions/hooks/useImpactCostDriver';
 import { InterventionCostBreakdownLinePayload } from '../../../interventions/types';
 import {
+    COST_DRIVER_ICONS,
+    CostDriver,
     formatConversionDirection,
+    getCostDriver,
     getDefaultCoverage,
 } from '../../../interventions/utils/costBreakdownLine';
 import { MESSAGES } from '../../../messages';
@@ -25,7 +27,11 @@ type Props = {
     onClose: () => void;
 };
 
-type Basis = 'proportional' | 'fixed';
+const {
+    population: PopulationIcon,
+    impact: ImpactIcon,
+    fixed: FixedIcon,
+} = COST_DRIVER_ICONS;
 
 const PERCENT_INPUT_OPTIONS = { decimalScale: 2, min: 0, suffix: '%' };
 const COVERAGE_INPUT_OPTIONS = { ...PERCENT_INPUT_OPTIONS, max: 100 };
@@ -39,9 +45,24 @@ const styles = {
         gap: 2,
         alignItems: 'start',
     },
-    fullWidth: { gridColumn: '1 / -1' },
-    basisToggle: { height: 40, width: '100%' },
-    basisButton: { flex: 1, gap: 0.75, textTransform: 'none' },
+    section: { mt: 2.5 },
+    driverLabel: { display: 'block', color: 'text.secondary', mb: 0.75 },
+    driverToggle: { height: 40, width: '100%' },
+    driverButton: { flex: 1, gap: 1, textTransform: 'none' },
+    impactHelper: { display: 'block', color: 'text.secondary', mt: 0.75 },
+    conversionFields: {
+        display: 'grid',
+        gridTemplateColumns: '1fr 120px 1fr',
+        gap: 2,
+        alignItems: 'start',
+        mt: 2.5,
+    },
+    fixedUnitFields: {
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: 2,
+        mt: 2.5,
+    },
     values: {
         display: 'grid',
         gridAutoFlow: 'column',
@@ -53,7 +74,23 @@ const styles = {
     basisResetWarning: { mt: 2 },
 } satisfies SxStyles;
 
-const isValidLine = (line: InterventionCostBreakdownLinePayload) => {
+const hasDriverValue = (
+    line: InterventionCostBreakdownLinePayload,
+    driver: CostDriver,
+) => {
+    if (driver === 'population') {
+        return line.population_layer !== null;
+    }
+    if (driver === 'impact') {
+        return line.impact_metric !== null && line.impact_age_group !== null;
+    }
+    return true;
+};
+
+const isValidLine = (
+    line: InterventionCostBreakdownLinePayload,
+    driver: CostDriver,
+) => {
     const coverage = Number(line.coverage);
     return (
         line.name.trim() !== '' &&
@@ -61,10 +98,21 @@ const isValidLine = (line: InterventionCostBreakdownLinePayload) => {
         line.unit_cost !== undefined &&
         line.unit_cost !== null &&
         coverage >= 0 &&
-        (!line.is_proportional ||
-            (line.population_layer !== null && coverage <= 100))
+        (driver === 'fixed' || coverage <= 100) &&
+        hasDriverValue(line, driver)
     );
 };
+
+const toDriverPayload = (
+    line: InterventionCostBreakdownLinePayload,
+    driver: CostDriver,
+): InterventionCostBreakdownLinePayload => ({
+    ...line,
+    is_proportional: driver !== 'fixed',
+    population_layer: driver === 'population' ? line.population_layer : null,
+    impact_metric: driver === 'impact' ? line.impact_metric : null,
+    impact_age_group: driver === 'impact' ? line.impact_age_group : null,
+});
 
 export const CostItemDialog: FC<Props> = ({
     group,
@@ -80,12 +128,18 @@ export const CostItemDialog: FC<Props> = ({
         currency,
         defaultBufferPercent,
     } = useInterventionContext();
+    const { isImpactAvailable, impactMetricOptions, ageGroupOptions } =
+        useImpactCostDriverOptions();
     const [line, setLine] = useState(initialLine);
+    const initialDriver = getCostDriver(initialLine);
+    const [driver, setDriver] = useState<CostDriver>(initialDriver);
     const [isSaving, setIsSaving] = useState(false);
 
     const isNew = initialLine.id === undefined;
+    const isProportional = driver !== 'fixed';
+    const isImpactDriven = driver === 'impact';
     const isBasisChanged =
-        !isNew && line.is_proportional !== initialLine.is_proportional;
+        !isNew && isProportional !== initialLine.is_proportional;
 
     const updateField = useCallback(
         (field: string, value: unknown) =>
@@ -93,25 +147,28 @@ export const CostItemDialog: FC<Props> = ({
         [],
     );
 
-    const handleBasisChange = useCallback(
-        (_event: React.MouseEvent, basis: Basis | null) => {
-            if (basis === null) {
+    const handleDriverChange = useCallback(
+        (_event: React.MouseEvent, newDriver: CostDriver | null) => {
+            if (newDriver === null) {
                 return;
             }
-            const isProportional = basis === 'proportional';
+            const isNewDriverProportional = newDriver !== 'fixed';
+            setDriver(newDriver);
             setLine(previous => ({
                 ...previous,
-                is_proportional: isProportional,
-                population_layer: isProportional
-                    ? previous.population_layer
-                    : null,
+                impact_age_group:
+                    newDriver === 'impact'
+                        ? (previous.impact_age_group ??
+                          ageGroupOptions[0]?.value ??
+                          null)
+                        : previous.impact_age_group,
                 coverage:
-                    isProportional === previous.is_proportional
+                    isNewDriverProportional === isProportional
                         ? previous.coverage
-                        : getDefaultCoverage(isProportional),
+                        : getDefaultCoverage(isNewDriverProportional),
             }));
         },
-        [],
+        [ageGroupOptions, isProportional],
     );
 
     // A cleared field must be sent as null, not omitted, to fall back to the default buffer.
@@ -141,20 +198,37 @@ export const CostItemDialog: FC<Props> = ({
                     unitLabel,
                     line.conversion_factor,
                     isInverted,
+                    isImpactDriven,
                 ),
             })),
-        [formatMessage, unitLabel, line.conversion_factor],
+        [formatMessage, unitLabel, line.conversion_factor, isImpactDriven],
     );
 
     const handleConfirm = useCallback(async () => {
         setIsSaving(true);
         try {
-            await onSave({ ...line, name: line.name.trim() });
+            await onSave(
+                toDriverPayload({ ...line, name: line.name.trim() }, driver),
+            );
             onClose();
         } catch {
             setIsSaving(false);
         }
-    }, [line, onSave, onClose]);
+    }, [line, driver, onSave, onClose]);
+
+    const unitField = (
+        <InputComponent
+            type="select"
+            keyValue="unit_type"
+            value={line.unit_type}
+            onChange={updateField}
+            options={costUnitTypeOptions}
+            label={MESSAGES.unit}
+            required
+            clearable={false}
+            withMarginTop={false}
+        />
+    );
 
     return (
         <ConfirmCancelModal
@@ -173,7 +247,7 @@ export const CostItemDialog: FC<Props> = ({
             onCancel={onClose}
             confirmMessage={MESSAGES.save}
             cancelMessage={MESSAGES.cancel}
-            allowConfirm={isValidLine(line) && !isSaving}
+            allowConfirm={isValidLine(line, driver) && !isSaving}
             closeOnConfirm={false}
         >
             <Typography variant="body2" sx={styles.subtitle}>
@@ -199,74 +273,111 @@ export const CostItemDialog: FC<Props> = ({
                     clearable={false}
                     withMarginTop={false}
                 />
-                <InputComponent
-                    type="select"
-                    keyValue="unit_type"
-                    value={line.unit_type}
-                    onChange={updateField}
-                    options={costUnitTypeOptions}
-                    label={MESSAGES.unit}
-                    required
-                    clearable={false}
-                    withMarginTop={false}
-                />
+            </Box>
+
+            <Box sx={styles.section}>
+                <Typography variant="caption" sx={styles.driverLabel}>
+                    {formatMessage(MESSAGES.costDriverLabel)}
+                </Typography>
                 <ToggleButtonGroup
                     exclusive
                     size="small"
                     color="primary"
-                    value={line.is_proportional ? 'proportional' : 'fixed'}
-                    onChange={handleBasisChange}
-                    sx={styles.basisToggle}
+                    value={driver}
+                    onChange={handleDriverChange}
+                    sx={styles.driverToggle}
+                    aria-label={formatMessage(MESSAGES.costDriverLabel)}
                 >
-                    <ToggleButton value="proportional" sx={styles.basisButton}>
-                        <GroupsIcon fontSize="small" />
+                    <ToggleButton value="population" sx={styles.driverButton}>
+                        <PopulationIcon fontSize="small" />
                         {formatMessage(MESSAGES.fromPopulation)}
                     </ToggleButton>
-                    <ToggleButton value="fixed" sx={styles.basisButton}>
-                        <NumbersIcon fontSize="small" />
+                    {(isImpactAvailable || initialDriver === 'impact') && (
+                        <ToggleButton value="impact" sx={styles.driverButton}>
+                            <ImpactIcon fontSize="small" />
+                            {formatMessage(MESSAGES.fromImpact)}
+                        </ToggleButton>
+                    )}
+                    <ToggleButton value="fixed" sx={styles.driverButton}>
+                        <FixedIcon fontSize="small" />
                         {formatMessage(MESSAGES.fixedCount)}
                     </ToggleButton>
                 </ToggleButtonGroup>
-                {line.is_proportional && (
-                    <>
-                        <Box sx={styles.fullWidth}>
-                            <InputComponent
-                                type="select"
-                                keyValue="population_layer"
-                                value={line.population_layer ?? ''}
-                                onChange={updateField}
-                                options={populationOptions}
-                                label={MESSAGES.targetPopulationLabel}
-                                required
-                                withMarginTop={false}
-                            />
-                        </Box>
-                        <InputComponent
-                            type="number"
-                            keyValue="conversion_factor"
-                            value={line.conversion_factor}
-                            onChange={updateField}
-                            label={MESSAGES.budgetingCostLineConversionFactor}
-                            withMarginTop={false}
-                            numberInputOptions={{ decimalScale: 6 }}
-                        />
+            </Box>
+
+            {driver === 'population' && (
+                <Box sx={styles.section}>
+                    <InputComponent
+                        type="select"
+                        keyValue="population_layer"
+                        value={line.population_layer ?? ''}
+                        onChange={updateField}
+                        options={populationOptions}
+                        label={MESSAGES.targetPopulationLabel}
+                        required
+                        withMarginTop={false}
+                    />
+                </Box>
+            )}
+            {isImpactDriven && (
+                <Box sx={styles.section}>
+                    <Box sx={styles.fields}>
                         <InputComponent
                             type="select"
-                            keyValue="invert_conversion_factor"
-                            value={
-                                line.invert_conversion_factor
-                                    ? 'inverse'
-                                    : 'direct'
-                            }
-                            onChange={handleDirectionChange}
-                            options={directionOptions}
-                            label={MESSAGES.costLineDirectionLabel}
+                            keyValue="impact_metric"
+                            value={line.impact_metric ?? ''}
+                            onChange={updateField}
+                            options={impactMetricOptions}
+                            label={MESSAGES.impactMetricLabel}
+                            required
                             clearable={false}
                             withMarginTop={false}
                         />
-                    </>
-                )}
-            </Box>
+                        <InputComponent
+                            type="select"
+                            keyValue="impact_age_group"
+                            value={line.impact_age_group ?? ''}
+                            onChange={updateField}
+                            options={ageGroupOptions}
+                            label={MESSAGES.ageGroupLabel}
+                            required
+                            clearable={false}
+                            withMarginTop={false}
+                        />
+                    </Box>
+                    <Typography variant="caption" sx={styles.impactHelper}>
+                        {formatMessage(MESSAGES.impactDriverHelper)}
+                    </Typography>
+                </Box>
+            )}
+            {isProportional ? (
+                <Box sx={styles.conversionFields}>
+                    {unitField}
+                    <InputComponent
+                        type="number"
+                        keyValue="conversion_factor"
+                        value={line.conversion_factor}
+                        onChange={updateField}
+                        label={MESSAGES.budgetingCostLineConversionFactor}
+                        withMarginTop={false}
+                        numberInputOptions={{ decimalScale: 6 }}
+                    />
+                    <InputComponent
+                        type="select"
+                        keyValue="invert_conversion_factor"
+                        value={
+                            line.invert_conversion_factor ? 'inverse' : 'direct'
+                        }
+                        onChange={handleDirectionChange}
+                        options={directionOptions}
+                        label={MESSAGES.costLineDirectionLabel}
+                        clearable={false}
+                        withMarginTop={false}
+                    />
+                </Box>
+            ) : (
+                <Box sx={styles.fixedUnitFields}>{unitField}</Box>
+            )}
 
             <Box mt={3}>
                 <Typography variant="body1" fontWeight="medium">
@@ -299,13 +410,13 @@ export const CostItemDialog: FC<Props> = ({
                         value={line.coverage}
                         onChange={updateField}
                         label={
-                            line.is_proportional
+                            isProportional
                                 ? MESSAGES.coverageLabel
                                 : MESSAGES.quantityLabel
                         }
                         withMarginTop={false}
                         numberInputOptions={
-                            line.is_proportional
+                            isProportional
                                 ? COVERAGE_INPUT_OPTIONS
                                 : QUANTITY_INPUT_OPTIONS
                         }
@@ -313,7 +424,7 @@ export const CostItemDialog: FC<Props> = ({
                 </Box>
             </Box>
 
-            {!line.is_proportional && (
+            {!isProportional && (
                 <Typography variant="body2" sx={styles.note}>
                     {formatMessage(MESSAGES.fixedCountNote)}
                 </Typography>

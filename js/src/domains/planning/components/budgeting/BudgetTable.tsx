@@ -23,6 +23,10 @@ import {
     DEFAULT_BUFFER_MULTIPLIER,
 } from '../../libs/cost-utils';
 import {
+    AffectedImpactIssue,
+    getAffectedImpactIssues,
+} from '../../libs/impact-issues';
+import {
     BudgetIntervention,
     BudgetInterventionCostLine,
 } from '../../types/budget';
@@ -44,7 +48,8 @@ const styles = {
 export const BudgetTable: FC = ({}) => {
     const [budgetRows, setBudgetRows] = useState<BudgetRowData[]>([]);
     const { formatMessage } = useSafeIntl();
-    const { interventionPlans, budgets } = usePlanningContext();
+    const { interventionPlans, budgets, impactIssueYears } =
+        usePlanningContext();
     const { data: costLines } = useGetCostBreakdownLines();
     const { data: budgetSettings } = useGetBudgetSettings();
     const defaultBufferMultiplier = Number(
@@ -88,6 +93,9 @@ export const BudgetTable: FC = ({}) => {
                                 : null,
                         invertedConversionFactor: line.invert_conversion_factor,
                         targetPopulation: null,
+                        impactMetric: line.impact_metric,
+                        impactAgeGroup: line.impact_age_group,
+                        affectedImpactIssues: [],
                         buffer:
                             line.buffer === null
                                 ? defaultBufferMultiplier
@@ -155,6 +163,7 @@ export const BudgetTable: FC = ({}) => {
                 yearCosts: {} as Record<number, number>,
                 totalCost: 0,
                 costBreakdowns: preListedCostBreakdowns,
+                affectedImpactIssues: [] as AffectedImpactIssue[],
             };
         },
         [defaultCostRowDataByIntervention],
@@ -173,6 +182,8 @@ export const BudgetTable: FC = ({}) => {
         row.isProportional = costLine.is_proportional;
         row.conversionFactor = costLine.conversion_factor;
         row.targetPopulation = costLine.target_population;
+        row.impactMetric = costLine.impact_metric;
+        row.impactAgeGroup = costLine.impact_age_group;
         row.invertedConversionFactor = costLine.invert_conversion_factor;
         row.buffer = costLine.buffer ?? row.buffer;
     };
@@ -196,6 +207,9 @@ export const BudgetTable: FC = ({}) => {
                 conversionFactor: costLine.conversion_factor,
                 invertedConversionFactor: costLine.invert_conversion_factor,
                 targetPopulation: costLine.target_population,
+                impactMetric: costLine.impact_metric,
+                impactAgeGroup: costLine.impact_age_group,
+                affectedImpactIssues: [],
                 buffer: costLine.buffer ?? defaultBufferMultiplier,
             };
         },
@@ -244,6 +258,27 @@ export const BudgetTable: FC = ({}) => {
                 });
             });
 
+            const costItemEntries = row.costBreakdowns.map(
+                line =>
+                    [
+                        line.id,
+                        {
+                            name: line.label,
+                            interventionId: plan.intervention.id,
+                        },
+                    ] as const,
+            );
+            row.costBreakdowns.forEach((line, index) => {
+                line.affectedImpactIssues = getAffectedImpactIssues(
+                    impactIssueYears,
+                    new Map([costItemEntries[index]]),
+                );
+            });
+            row.affectedImpactIssues = getAffectedImpactIssues(
+                impactIssueYears,
+                new Map(costItemEntries),
+            );
+
             costs.interventionTotals.push({
                 label: row.interventionLabel,
                 totalCost: row.totalCost,
@@ -257,6 +292,7 @@ export const BudgetTable: FC = ({}) => {
     }, [
         interventionPlans,
         interventionCosts,
+        impactIssueYears,
         setBudgetRows,
         defaultCostRowDataByIntervention,
         populateCostLine,
