@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.26.0](https://github.com/BLSQ/snt-malaria/compare/2.25.2...2.26.0) (2026-12-16)
+
+
+### Features
+
+* **Budget:** support impact metrics as cost drivers ([8e6d827](https://github.com/BLSQ/snt-malaria/commit/8e6d827032b6a7f09a5985efbeb7327f7c7cde48))
+
 ## [2.25.2](https://github.com/BLSQ/snt-malaria/compare/2.25.1...2.25.2) (2026-12-14)
 
 
