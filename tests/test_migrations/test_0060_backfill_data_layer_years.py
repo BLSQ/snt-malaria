@@ -1,6 +1,7 @@
 from unittest import skip
 
 from iaso.test import IasoMigratorTestCase
+from plugins.snt_malaria.tests.test_migrations.utils import create_account
 
 
 @skip("skipping because this migration was successfully applied on prod - keeping it for future reference")
@@ -19,8 +20,8 @@ class Test0060BackfillDataLayerYears(IasoMigratorTestCase):
         MetricType = self.old_state.apps.get_model("iaso", "MetricType")
         Scenario = self.old_state.apps.get_model("snt_malaria", "Scenario")
 
-        self.account = Account.objects.create(name="account")
-        self.other_account = Account.objects.create(name="other_account")
+        self.account = create_account(Account, "account")
+        self.other_account = create_account(Account, "other_account")
         self.user = User.objects.create(username="user")
 
         self.metric_type_1 = MetricType.objects.create(account=self.account, name="Population", code="POP")

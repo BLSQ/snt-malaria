@@ -1,6 +1,7 @@
 from unittest import skip
 
 from iaso.test import IasoMigratorTestCase
+from plugins.snt_malaria.tests.test_migrations.utils import create_account
 
 
 @skip("skipping because this migration was successfully applied on prod - keeping it for future reference")
@@ -17,7 +18,7 @@ class Test0068ConvertMatchAllRulesToInclusions(IasoMigratorTestCase):
         Scenario = self.old_state.apps.get_model("snt_malaria", "Scenario")
         ScenarioRule = self.old_state.apps.get_model("snt_malaria", "ScenarioRule")
 
-        account = Account.objects.create(name="account")
+        account = create_account(Account, "account")
         user = User.objects.create(username="user")
         scenario = Scenario.objects.create(
             account=account, created_by=user, name="Scenario", start_year=2025, end_year=2026
