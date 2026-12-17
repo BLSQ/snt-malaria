@@ -2,7 +2,7 @@ from django.contrib.gis.geos import Point
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 
-from iaso.models import Account, DataSource, MetricType, MetricValue, OrgUnit, OrgUnitType, SourceVersion
+from iaso.models import Account, DataSource, MetricType, MetricValue, Organization, OrgUnit, OrgUnitType, SourceVersion
 from iaso.utils.colors import DEFAULT_COLOR
 from plugins.snt_malaria.models import (
     AccountSettings,
@@ -428,13 +428,14 @@ class ResolveMatchedOrgUnitsInterventionTypeScopeTestCase(SNTMalariaTestCase):
 
     def setUp(self):
         super().setUp()
-        data_source = DataSource.objects.create(name="source")
+        organization = Organization.objects.create(name="account")
+        data_source = DataSource.objects.create(name="source", organization=organization)
         source_version = SourceVersion.objects.create(data_source=data_source, number=1)
-        self.account = Account.objects.create(name="account", default_version=source_version)
+        self.account = Account.objects.create(name="account", default_version=source_version, organization=organization)
         self.user = self.create_user_with_profile(username="user", account=self.account)
 
-        self.region_type = OrgUnitType.objects.create(name="Region")
-        self.district_type = OrgUnitType.objects.create(name="District")
+        self.region_type = OrgUnitType.objects.create(name="Region", organization=organization)
+        self.district_type = OrgUnitType.objects.create(name="District", organization=organization)
 
         self.region = OrgUnit.objects.create(
             name="Region A",
@@ -516,9 +517,10 @@ class ResolveMatchedOrgUnitsDataLayerYearsTestCase(SNTMalariaTestCase):
 
     def setUp(self):
         super().setUp()
-        data_source = DataSource.objects.create(name="source")
+        organization = Organization.objects.create(name="account")
+        data_source = DataSource.objects.create(name="source", organization=organization)
         source_version = SourceVersion.objects.create(data_source=data_source, number=1)
-        self.account = Account.objects.create(name="account", default_version=source_version)
+        self.account = Account.objects.create(name="account", default_version=source_version, organization=organization)
         self.user = self.create_user_with_profile(username="user", account=self.account)
 
         self.org_unit_1 = OrgUnit.objects.create(

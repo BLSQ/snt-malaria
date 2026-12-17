@@ -839,7 +839,7 @@ class ScenarioRuleAPITestCase(ScenarioRulesTestBase):
 
         from iaso.models import OrgUnit, OrgUnitType
 
-        region_type = OrgUnitType.objects.create(name="REGION")
+        region_type = OrgUnitType.objects.create(name="REGION", organization=self.account.organization)
         region = OrgUnit.objects.create(
             org_unit_type=region_type,
             name="Region 1",

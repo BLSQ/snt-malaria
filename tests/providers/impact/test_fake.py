@@ -170,13 +170,13 @@ class FakeProviderMatchImpactTests(SNTMalariaTestCase):
         cls.user = User.objects.create(username="fake-test-user")
 
         project = Project.objects.create(name="Project", app_id="APP_ID", account=cls.account)
-        source = DataSource.objects.create(name="ds")
+        source = DataSource.objects.create(name="ds", organization=cls.account.organization)
         source.projects.add(project)
         version = SourceVersion.objects.create(data_source=source, number=1)
         cls.account.default_version = version
         cls.account.save()
 
-        ou_type = OrgUnitType.objects.create(name="DISTRICT")
+        ou_type = OrgUnitType.objects.create(name="DISTRICT", organization=cls.account.organization)
         cls.ou1 = OrgUnit.objects.create(name="OU 1", org_unit_type=ou_type, version=version)
         cls.ou2 = OrgUnit.objects.create(name="OU 2", org_unit_type=ou_type, version=version)
         cls.ou_without_pop = OrgUnit.objects.create(name="OU No Pop", org_unit_type=ou_type, version=version)

@@ -979,7 +979,7 @@ class ScenarioAPITestCase(SNTMalariaAPITestCase):
         other_account, _, other_version, other_project = self.create_account_datasource_version_project(
             account_name="other_account", project_name="other_project", source_name="other_data_source"
         )
-        other_org_unit_type = OrgUnitType.objects.create(name="OTHER_TYPE")
+        other_org_unit_type = OrgUnitType.objects.create(name="OTHER_TYPE", organization=other_account.organization)
         other_org_unit_type.projects.add(other_project)
         other_org_unit = OrgUnit.objects.create(
             org_unit_type=other_org_unit_type,

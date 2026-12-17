@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.contrib.gis.geos import Point
 from rest_framework import status
 
-from iaso.models import Account, DataSource, MetricType, MetricValue, OrgUnit, SourceVersion
+from iaso.models import Account, DataSource, MetricType, MetricValue, Organization, OrgUnit, SourceVersion
 from plugins.snt_malaria.models import InterventionAssignment, ScenarioRule, ScenarioRuleCostOverride
 from plugins.snt_malaria.models.scenario_rule_cost_override import OVERRIDE_VALUE_FIELDS
 from plugins.snt_malaria.permissions import SNT_SCENARIO_FULL_WRITE_PERMISSION
@@ -23,9 +23,15 @@ class ScenarioRuleAIOrgUnitsAndOverridesTestCase(SNTMalariaAPITestCase):
 
     def setUp(self):
         super().setUp()
-        source_version = SourceVersion.objects.create(data_source=DataSource.objects.create(name="source"), number=1)
+        organization = Organization.objects.create(name="Test Account")
+        source_version = SourceVersion.objects.create(
+            data_source=DataSource.objects.create(name="source", organization=organization), number=1
+        )
         self.account = Account.objects.create(
-            name="Test Account", anthropic_api_key="sk-test-key", default_version=source_version
+            name="Test Account",
+            anthropic_api_key="sk-test-key",
+            default_version=source_version,
+            organization=organization,
         )
         self.user = self.create_user_with_profile(
             username="user", account=self.account, permissions=[SNT_SCENARIO_FULL_WRITE_PERMISSION]

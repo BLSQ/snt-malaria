@@ -83,8 +83,8 @@ class SNTMalariaTestMixin:
             **kwargs,
         )
 
-    def create_snt_org_unit_type(self, name="DISTRICT"):
-        return OrgUnitType.objects.create(name=name)
+    def create_snt_org_unit_type(self, name="DISTRICT", account=None):
+        return OrgUnitType.objects.create(name=name, organization=(account or self.account).organization)
 
     def create_snt_org_unit(self, org_unit_type=None, name=None, **kwargs):
         org_unit_number = next(self._org_unit_counter)
@@ -262,7 +262,7 @@ class SNTMalariaTestMixin:
         intervention_iptp = defaults["intervention_iptp"]
         intervention_itn_campaign = defaults["intervention_itn_campaign"]
 
-        org_unit_type = self.create_snt_org_unit_type(name=org_unit_type_name)
+        org_unit_type = self.create_snt_org_unit_type(name=org_unit_type_name, account=account)
         district_1 = self.create_snt_org_unit(org_unit_type=org_unit_type, name="District 1")
         district_2 = self.create_snt_org_unit(org_unit_type=org_unit_type, name="District 2")
 

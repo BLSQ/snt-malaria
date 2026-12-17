@@ -258,7 +258,7 @@ class CreateRulesFromImportTestCase(SNTMalariaTestCase):
         super().setUp()
         self.account, self.user = self.create_snt_account(name="account")
         project = Project.objects.create(name="Project", app_id="APP", account=self.account)
-        sw_source = DataSource.objects.create(name="ds")
+        sw_source = DataSource.objects.create(name="ds", organization=self.account.organization)
         sw_source.projects.add(project)
         self.version = SourceVersion.objects.create(data_source=sw_source, number=1)
         self.account.default_version = self.version
@@ -272,7 +272,7 @@ class CreateRulesFromImportTestCase(SNTMalariaTestCase):
             intervention_category=self.category, created_by=self.user, name="Beta", code="b", short_name="B"
         )
 
-        out = OrgUnitType.objects.create(name="DISTRICT")
+        out = OrgUnitType.objects.create(name="DISTRICT", organization=self.account.organization)
         self.ou1 = OrgUnit.objects.create(
             org_unit_type=out,
             name="OU1",

@@ -174,7 +174,7 @@ class ScenarioRulesTestBase(SNTMalariaAPITestCase):
             intervention_category=self.other_int_category,
             created_by=self.other_user,
         )
-        self.other_out_district = self.create_snt_org_unit_type(name="DISTRICT")
+        self.other_out_district = self.create_snt_org_unit_type(name="DISTRICT", account=self.other_account)
         self.other_district_1 = self.create_snt_org_unit(
             org_unit_type=self.other_out_district,
             name="District 1",

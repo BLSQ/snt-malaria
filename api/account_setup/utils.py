@@ -14,7 +14,7 @@ from django.db import IntegrityError
 from django_countries import countries
 from rest_framework.exceptions import ValidationError
 
-from iaso.models import Account, DataSource, Profile, Project, SourceVersion
+from iaso.models import Account, DataSource, Organization, Profile, Project, SourceVersion
 from iaso.modules import MODULE_DEFAULT, MODULE_SNT_MALARIA
 from iaso.permissions import core_permissions
 from plugins.snt_malaria import permissions as snt_permissions
@@ -88,9 +88,11 @@ def create_snt_account(
 
     account_name = f"{full_country_name}-{hash}"
 
+    organization = Organization.objects.create_with_unique_name(account_name)
+
     # Create DataSource and SourceVersion
     try:
-        data_source = DataSource.objects.create(name=account_name)
+        data_source = DataSource.objects.create(name=account_name, organization=organization)
         source_version = SourceVersion.objects.create(data_source=data_source, number=1)
         data_source.default_version = source_version
         data_source.save()
@@ -100,12 +102,11 @@ def create_snt_account(
     # Create Account with modules
     try:
         account_modules = [module.codename for module in DEFAULT_MODULES_TO_ACTIVATE]
-        account = Account.objects.create(name=account_name, modules=account_modules, default_version=source_version)
+        account = Account.objects.create(
+            name=account_name, modules=account_modules, default_version=source_version, organization=organization
+        )
     except IntegrityError as e:
         raise ValidationError(detail=f"An account already exists with the name {account_name}") from e
-
-    data_source.organization = account.organization
-    data_source.save(update_fields=["organization"])
 
     # Create Project
     project = Project.objects.create(name="Main project", account=account, app_id=uuid.uuid4())
