@@ -115,7 +115,7 @@ class InterventionAssignmentsAPITests(SNTMalariaAPITestCase):
             created_by=self.other_admin,
         )
 
-        self.other_district_type = self.create_snt_org_unit_type(name="OTHER_DISTRICT")
+        self.other_district_type = self.create_snt_org_unit_type(name="OTHER_DISTRICT", account=self.other_account)
         self.other_district_type.projects.set([self.other_project])
         self.other_district_1 = self.create_snt_org_unit(
             org_unit_type=self.other_district_type,

@@ -183,7 +183,7 @@ class ImpactServiceGetScenarioImpactTestCase(SNTMalariaTestCase):
             intervention_category=self.int_category, created_by=self.user, name="IPTp", code="iptp", impact_ref="iptp"
         )
 
-        self.org_unit_type = OrgUnitType.objects.create(name="DISTRICT")
+        self.org_unit_type = OrgUnitType.objects.create(name="DISTRICT", organization=self.account.organization)
         self.org_unit_type.projects.set([self.project])
 
         self.district1 = OrgUnit.objects.create(

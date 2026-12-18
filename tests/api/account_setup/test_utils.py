@@ -5,7 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django_countries import countries
 from rest_framework.exceptions import ValidationError
 
-from iaso.models import Account, DataSource, Profile, Project, SourceVersion
+from iaso.models import Account, DataSource, Organization, Profile, Project, SourceVersion
 from iaso.modules import MODULE_DEFAULT, MODULE_SNT_MALARIA
 from iaso.permissions.core_permissions import CORE_METRIC_TYPES_PERMISSION
 from iaso.test import TestCase
@@ -66,6 +66,8 @@ class SNTAccountSetupAPIUtilsTestCase(TestCase):
         data_source = DataSource.objects.first()
         self.assertIn(self.full_country_name, data_source.name)
         self.assertEqual(data_source.organization, account.organization)
+        self.assertEqual(Organization.objects.count(), 1)
+        self.assertEqual(account.organization.name, account.name)
 
         self.assertEqual(SourceVersion.objects.count(), 1)
         source_version = SourceVersion.objects.first()
@@ -113,6 +115,7 @@ class SNTAccountSetupAPIUtilsTestCase(TestCase):
 
         DataSource.objects.create(
             name=expected_account_name,
+            organization=Organization.objects.create(name="Other organization"),
         )
 
         with self.assertRaisesMessage(
